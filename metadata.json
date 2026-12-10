@@ -1,0 +1,6 @@
+{
+  "name": "BiaOS v3.0",
+  "description": "Sistema romântico interativo BiaOS v3.0 (Build 15.0 · Edição Beatriz) com sincronização em tempo real.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
