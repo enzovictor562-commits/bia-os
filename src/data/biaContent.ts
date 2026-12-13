@@ -484,65 +484,6 @@ export const ENZO_ADVENTURE_NODES: Record<string, AdventureNode> = {
   },
 };
 
-export interface ApologyTabItem {
-  id: string;
-  titulo: string;
-  subtitulo: string;
-  mensagem: string;
-}
-
-export const DESCULPAS_ABAS: ApologyTabItem[] = [
-  {
-    id: 'oque_houve',
-    titulo: 'O que aconteceu hoje',
-    subtitulo: 'Sem desculpas esfarrapadas',
-    mensagem:
-      'Amor, eu sei que o site caiu mais cedo e te deixou esperando justamente quando era para funcionar bonito na sua mão. Fiquei bem chateado com o susto, corri para arrumar tudo com calma e estabilizar cada cantinho para você navegar sem dor de cabeça.',
-  },
-  {
-    id: 'meu_cuidado',
-    titulo: 'O meu compromisso',
-    subtitulo: 'Cuidado de verdade',
-    mensagem:
-      'Esse cantinho existe para te fazer sorrir, nunca para te dar trabalho ou frustração. Prometo continuar cuidando dos detalhes daqui e, principalmente, cuidando de você com atenção, paciência e presença todos os dias.',
-  },
-  {
-    id: 'como_compensar',
-    titulo: 'Para compensar o susto',
-    subtitulo: 'Hoje é dia de mimo',
-    mensagem:
-      'Além de deixar o BiaOS firme no ar com trilha sonora especial e novidades, você já tem passe livre nos novos vales simples e o meu pedido oficial de desculpas. Pode escolher abaixo a sua reação que vai ficar salva no sistema.',
-  },
-];
-
-export interface ApologyReactionOption {
-  id: string;
-  label: string;
-  detalhe: string;
-  respostaEnzo: string;
-}
-
-export const DESCULPAS_REACOES: ApologyReactionOption[] = [
-  {
-    id: 'desculpado',
-    label: 'Desculpado, seu bobo',
-    detalhe: 'Beatriz aceitou as desculpas pelo site ter caído (com sorriso)',
-    respostaEnzo: 'Anotado com alívio e gratidão! Obrigado pela paciência comigo, meu bem.',
-  },
-  {
-    id: 'mimo_simples',
-    label: 'Quero um mimo simples hoje',
-    detalhe: 'Beatriz aceitou as desculpas e pediu um mimo simples para compensar',
-    respostaEnzo: 'Pedido registrado! Pode cobrar um mimo doce ou carinho em dobro hoje mesmo.',
-  },
-  {
-    id: 'atencao_dobrada',
-    label: 'Te perdoo, mas quero atenção extra',
-    detalhe: 'Beatriz aceitou as desculpas em troca de atenção dobrada do Enzo',
-    respostaEnzo: 'Combinado e fechado! Atenção extra ativada por tempo indeterminado.',
-  },
-];
-
 export interface CarinhoCardItem {
   id: string;
   codigo: string;
@@ -591,34 +532,8 @@ export const CARINHO_CARDS: CarinhoCardItem[] = [
   },
 ];
 
-export interface MusicTrackItem {
-  id: string;
-  titulo: string;
-  artista: string;
-  src: string | null;
-  dedicatoria: string;
-}
-
-export const MUSIC_TRACKLIST: MusicTrackItem[] = [
-  {
-    id: 'eu-amo-voce',
-    titulo: 'Eu Amo Você',
-    artista: 'Tim Maia',
-    src: '/assets/aistudio/Tim_Maia_-_Eu_Amo_Voce__mp3.pm__711941f1.mp3',
-    dedicatoria: 'Clássico direto do coração para embalar a sua visita ao BiaOS.',
-  },
-  {
-    id: 'velha-infancia',
-    titulo: 'Velha Infância',
-    artista: 'Tribalistas',
-    src: '/assets/aistudio/Tribalistas_-_Velha_Inf_ncia_db090dc6.mp3',
-    dedicatoria: 'Você é assim, um sonho pra mim, leveza pura em cada acorde.',
-  },
-];
-
-export const ALIANCA_DEDICATORIA = {
-  titulo: 'Aliança',
-  artista: 'Tribalistas',
-  verso: 'Se um dia eu te encontrar do jeito que sonhei...',
-  nota: 'Espaço reservado com carinho para a nossa música símbolo.',
-};
+export {
+  PLAYLIST_TRILHA as MUSIC_TRACKLIST,
+  ALIANCA_DEDICATORIA,
+  type MusicTrackItem,
+} from './playlist';

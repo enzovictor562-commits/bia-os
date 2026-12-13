@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   MailOpen,
   X,
@@ -28,6 +29,8 @@ import { getBrasiliaDateParts } from '../utils/brasiliaTime';
 interface ExtrasSectionProps {
   onLogAction: (acao: string, detalhe: string) => Promise<void>;
   onCollectSound: () => void;
+  onRedeemSound?: () => void;
+  onClickSound?: () => void;
 }
 
 interface SignalDrop {
@@ -42,6 +45,8 @@ const LANES = [0, 1, 2];
 export const ExtrasSection: React.FC<ExtrasSectionProps> = ({
   onLogAction,
   onCollectSound,
+  onRedeemSound,
+  onClickSound,
 }) => {
   // Cartas Abra Quando... + 3D Envelope & Extracted Letter Stage
   const [activeCarta, setActiveCarta] = useState<CartaItem | null>(null);
@@ -115,16 +120,25 @@ export const ExtrasSection: React.FC<ExtrasSectionProps> = ({
     cartaTimersRef.current = [t1, t2];
   }, [activeCarta, isClosingCarta, clearCartaTimers]);
 
+  const wasCartaOpenRef = useRef(false);
+
+  useEffect(() => {
+    return () => clearCartaTimers();
+  }, [clearCartaTimers]);
+
   useEffect(() => {
     if (!activeCarta) {
+      wasCartaOpenRef.current = false;
       clearCartaTimers();
       setFlapOpen(false);
       setLetterExtracted(false);
       setIsClosingCarta(false);
       return;
     }
-    triggerOpenSequence();
-    return () => clearCartaTimers();
+    if (!wasCartaOpenRef.current) {
+      wasCartaOpenRef.current = true;
+      triggerOpenSequence();
+    }
   }, [activeCarta, triggerOpenSequence, clearCartaTimers]);
 
   useEffect(() => {
@@ -216,9 +230,22 @@ export const ExtrasSection: React.FC<ExtrasSectionProps> = ({
   };
 
   const handleOpenCarta = async (carta: CartaItem) => {
+    onRedeemSound?.();
     setActiveCarta(carta);
     setOpenedCartas((prev) => ({ ...prev, [carta.codigo]: true }));
     await onLogAction('ABERTURA_CARTA', `Abriu ${carta.codigo}: ${carta.titulo}`);
+  };
+
+  const handleSwitchAdjacentCarta = async (delta: -1 | 1) => {
+    if (!activeCarta) return;
+    const idx = CARTAS_ABRA_QUANDO.findIndex((c) => c.codigo === activeCarta.codigo);
+    if (idx === -1) return;
+    const nextIdx = (idx + delta + CARTAS_ABRA_QUANDO.length) % CARTAS_ABRA_QUANDO.length;
+    const nextCarta = CARTAS_ABRA_QUANDO[nextIdx];
+    onClickSound?.();
+    setActiveCarta(nextCarta);
+    setOpenedCartas((prev) => ({ ...prev, [nextCarta.codigo]: true }));
+    await onLogAction('ABERTURA_CARTA', `Abriu ${nextCarta.codigo}: ${nextCarta.titulo}`);
   };
 
   const handleQuickReaction = async (label: string, detalhe: string) => {
@@ -239,7 +266,7 @@ export const ExtrasSection: React.FC<ExtrasSectionProps> = ({
   const brasiliaNow = getBrasiliaDateParts();
 
   return (
-    <div id="sec-extras" className="space-y-8">
+    <div id="sec-extras" className="scroll-mt-20 space-y-8">
       {/* Cartas Abra Quando... (CARTA_01 a CARTA_08) */}
       <section aria-labelledby="heading-cartas" className="bia-card rounded-3xl p-5 sm:p-9 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-fuchsia-200/15">
@@ -609,19 +636,21 @@ export const ExtrasSection: React.FC<ExtrasSectionProps> = ({
         </AnimatePresence>
       </section>
 
-      {/* Genuine 3D Envelope Opening + Ivory Stationery Letter Stage (Pure CSS/DOM) */}
-      <AnimatePresence>
-        {activeCarta && (
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="modal-carta-title"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            className="fixed inset-0 z-50 bg-[#050818]/95 flex items-start sm:items-center justify-center p-3 sm:p-5 overflow-y-auto overflow-x-hidden"
-          >
+      {/* Genuine 3D Envelope Opening + Ivory Stationery Letter Stage (Portaled to document.body above TopBar) */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {activeCarta && (
+              <motion.div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="modal-carta-title"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.16 }}
+                className="fixed inset-0 z-50 bg-[#050818]/95 flex items-start sm:items-center justify-center p-3 sm:p-5 overflow-y-auto overflow-x-hidden"
+              >
             <div className="w-full max-w-xl sm:my-auto space-y-4 sm:space-y-6 py-2 sm:py-4">
               {/* Top Stage Controls */}
               <div className="flex flex-wrap items-center justify-between gap-2.5 px-1 sm:px-2 relative z-40">
@@ -706,22 +735,44 @@ export const ExtrasSection: React.FC<ExtrasSectionProps> = ({
                           {activeCarta.titulo}
                         </h3>
 
-                        <p className="font-editorial text-[15px] sm:text-lg text-[#30204c] leading-relaxed whitespace-pre-line break-words">
+                        <p className="font-editorial text-[15.5px] sm:text-lg text-[#2c1d47] leading-[1.82] whitespace-pre-line break-words">
                           {activeCarta.conteudo}
                         </p>
 
-                        <div className="pt-4 border-t border-[#dfbfb0] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                          <p className="font-editorial italic text-lg sm:text-xl font-semibold text-[#6b1d57]">
-                            {activeCarta.assinatura}
-                          </p>
+                        <div className="pt-4 border-t border-[#dfbfb0] flex flex-col gap-4">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <p className="font-editorial italic text-lg sm:text-xl font-semibold text-[#6b1d57]">
+                              {activeCarta.assinatura}
+                            </p>
 
-                          <button
-                            type="button"
-                            onClick={handleCloseCarta}
-                            className="bia-btn-primary w-full sm:w-auto min-h-[46px] px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-semibold cursor-pointer shrink-0"
-                          >
-                            Dobrar e guardar carta
-                          </button>
+                            <button
+                              type="button"
+                              onClick={handleCloseCarta}
+                              className="bia-btn-primary w-full sm:w-auto min-h-[46px] px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-semibold cursor-pointer shrink-0"
+                            >
+                              Dobrar e guardar carta
+                            </button>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#e8cdc0]">
+                            <button
+                              type="button"
+                              onClick={() => handleSwitchAdjacentCarta(-1)}
+                              className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#d6b2a3] text-[#4b2a55] hover:bg-[#efe0d6] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Carta anterior</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleSwitchAdjacentCarta(1)}
+                              className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#d6b2a3] text-[#4b2a55] hover:bg-[#efe0d6] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <span>Próxima carta</span>
+                              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -744,8 +795,10 @@ export const ExtrasSection: React.FC<ExtrasSectionProps> = ({
               </div>
             </div>
           </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
     </div>
   );
 };

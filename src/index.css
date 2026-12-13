@@ -29,20 +29,21 @@
 
   button, a {
     transition:
-      transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-      border-color 220ms ease,
-      background-color 220ms ease,
-      color 180ms ease,
-      box-shadow 240ms ease,
-      filter 200ms ease;
+      transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 260ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 260ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 280ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 220ms ease,
+      filter 220ms ease;
   }
 
   button:active:not(:disabled), a:active {
-    transform: scale(0.985);
+    transform: scale(0.98);
   }
 }
 
-/* Handcrafted Midnight-Plum & Dusk Editorial Backdrop — Pure CSS/DOM, Zero Canvas */
+/* Handcrafted Midnight-Plum & Dusk Editorial Backdrop */
 .bia-terminal-grid {
   background-color: #0b0d1b;
   background-image:
@@ -50,8 +51,8 @@
     radial-gradient(ellipse 72% 48% at 88% 4%, rgba(244, 114, 182, 0.12), transparent 60%),
     radial-gradient(ellipse 64% 46% at 78% 48%, rgba(56, 189, 248, 0.08), transparent 64%),
     radial-gradient(ellipse 75% 48% at 24% 96%, rgba(129, 140, 248, 0.13), transparent 64%),
-    linear-gradient(to right, rgba(226, 214, 245, 0.032) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(226, 214, 245, 0.032) 1px, transparent 1px);
+    linear-gradient(to right, rgba(226, 214, 245, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(226, 214, 245, 0.03) 1px, transparent 1px);
   background-size:
     100% 100%,
     100% 100%,
@@ -61,18 +62,54 @@
     42px 42px;
 }
 
+/* Subtle Living Ambient Dusk Motion (GPU-composited only: transform + opacity) */
+@keyframes biaAmbientDrift {
+  0%, 100% {
+    opacity: 0.42;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.68;
+    transform: translate3d(18px, -14px, 0) scale(1.06);
+  }
+}
+
+@keyframes biaAmbientDriftReverse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: translate3d(-16px, 16px, 0) scale(1.05);
+  }
+}
+
+.bia-ambient-drift {
+  will-change: transform, opacity;
+  animation: biaAmbientDrift 16s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.bia-ambient-drift-reverse {
+  will-change: transform, opacity;
+  animation: biaAmbientDriftReverse 20s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
 /* Warm Editorial Card — Hairline Border, Subtle Paper Sheen, Calm Depth */
 .bia-card {
   position: relative;
   background:
     radial-gradient(120% 80% at 0% 0%, rgba(192, 132, 252, 0.09), transparent 56%),
-    radial-gradient(95% 65% at 100% 0%, rgba(251, 191, 36, 0.04), transparent 50%),
+    radial-gradient(95% 65% at 100% 0%, rgba(251, 191, 36, 0.045), transparent 50%),
     linear-gradient(168deg, rgba(25, 28, 56, 0.95) 0%, rgba(16, 19, 41, 0.97) 58%, rgba(22, 18, 45, 0.97) 100%);
   border: 1px solid rgba(216, 180, 254, 0.20);
   box-shadow:
     0 1px 0 0 rgba(255, 248, 242, 0.08) inset,
     0 24px 54px -26px rgba(4, 6, 18, 0.92),
     0 8px 30px -22px rgba(168, 85, 247, 0.22);
+  transition:
+    border-color 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 360ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .bia-card::before {
@@ -134,12 +171,65 @@
     0 10px 22px -14px rgba(192, 132, 252, 0.28);
 }
 
+/* Warm Amber-Gold Accent Button for Special Music Showcase */
+.bia-btn-amber {
+  background: linear-gradient(135deg, #d97706 0%, #e07a5f 55%, #be185d 100%);
+  border: 1px solid rgba(253, 230, 138, 0.30);
+  box-shadow:
+    0 1px 0 0 rgba(255, 251, 235, 0.26) inset,
+    0 12px 26px -12px rgba(245, 158, 11, 0.45);
+}
+
+.bia-btn-amber:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+  box-shadow:
+    0 1px 0 0 rgba(255, 251, 235, 0.32) inset,
+    0 14px 30px -10px rgba(224, 122, 95, 0.52);
+}
+
 /* Editorial Warm-Pearl Gradient Headline */
 .bia-gradient-title {
   background: linear-gradient(122deg, #fffdf9 14%, #fce7f3 56%, #bae6fd 94%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* Clean Scrub Range Slider for Music Showcase */
+.bia-audio-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  outline: none;
+}
+
+.bia-audio-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #fde68a;
+  border: 2px solid #9f1239;
+  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.55);
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bia-audio-range::-webkit-slider-thumb:hover {
+  transform: scale(1.16);
+}
+
+.bia-audio-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #fde68a;
+  border: 2px solid #9f1239;
+  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.55);
+  cursor: pointer;
 }
 
 /* Pure CSS/DOM Twinkling Starlight for Nossa Foto Oficial (Compositor-only transform + opacity) */
@@ -238,6 +328,7 @@
   .bia-letter-sheet,
   .bia-star-twinkle,
   .bia-ambient-drift,
+  .bia-ambient-drift-reverse,
   button,
   a,
   * {

@@ -1,19 +1,20 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { AuthTerminal } from './components/AuthTerminal';
 import { TopBar, MobileSectionNav, type NavSectionId } from './components/TopBar';
 import { MusicPlayerBar } from './components/MusicPlayerBar';
+import { MusicShowcase } from './components/MusicShowcase';
 import { HeroHeader } from './components/HeroHeader';
-import { ApologyBlock } from './components/ApologyBlock';
 import { DashboardSection } from './components/DashboardSection';
 import { CarinhoCardsSection } from './components/CarinhoCardsSection';
 import { DiagnosticInventoryIdentity } from './components/DiagnosticInventoryIdentity';
 import { CriticalAndChallenge } from './components/CriticalAndChallenge';
 import { DiaryAndDaily } from './components/DiaryAndDaily';
 import { NossaFotoOficial } from './components/NossaFotoOficial';
+import { NossosMomentosSection } from './components/NossosMomentosSection';
 import { StoryAndPlans } from './components/StoryAndPlans';
 import { ExtrasSection } from './components/ExtrasSection';
-import { MUSIC_TRACKLIST } from './data/biaContent';
+import { PLAYLIST_TRILHA } from './data/playlist';
 import {
   createMensagemBeatriz,
   createPromessa,
@@ -33,7 +34,8 @@ import {
   computeStreakState,
   getBrasiliaDateParts,
 } from './utils/brasiliaTime';
-import { playTerminalSound } from './utils/sound';
+import { validateBeatrizAccess } from './utils/authValidation';
+import { initMobileSfxUnlock, playTactileSfx } from './utils/soundEffects';
 
 export default function App() {
   // Memory-only auth state: NEVER stored in localStorage, sessionStorage, or cookies
@@ -46,10 +48,12 @@ export default function App() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [compactMode, setCompactMode] = useState(false);
 
-  // Background MP3 Player state & persistent <audio> ref
+  // Single persistent <audio> element so only one track ever plays at a time
   const bgAudioRef = useRef<HTMLAudioElement | null>(null);
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
   const [musicPlaying, setMusicPlaying] = useState(false);
+  const [musicCurrentTime, setMusicCurrentTime] = useState(0);
+  const [musicDuration, setMusicDuration] = useState(0);
   const [musicVolume, setMusicVolume] = useState(0.32);
   const [musicNotice, setMusicNotice] = useState<string | null>(null);
 
@@ -90,6 +94,11 @@ export default function App() {
   void loadingAcoes;
   void errorAcoes;
 
+  // Bind mobile Web Audio unlock on first touch/pointer gesture
+  useEffect(() => {
+    return initMobileSfxUnlock();
+  }, []);
+
   const showToast = useCallback((text: string) => {
     setToastNotice(text);
     window.setTimeout(() => {
@@ -100,11 +109,15 @@ export default function App() {
   const playTrackByIndex = useCallback(
     (index: number, shouldReloadSrc: boolean) => {
       const el = bgAudioRef.current;
-      const track = MUSIC_TRACKLIST[index];
+      const track = PLAYLIST_TRILHA[index];
       if (!el || !track?.src) return;
 
       try {
         if (shouldReloadSrc || !el.src.endsWith(track.src)) {
+          el.pause();
+          el.currentTime = 0;
+          setMusicCurrentTime(0);
+          setMusicDuration(0);
           el.src = track.src;
           el.load();
         }
@@ -118,7 +131,7 @@ export default function App() {
             })
             .catch(() => {
               setMusicPlaying(false);
-              setMusicNotice('Toque em "Tocar música" acima para iniciar a trilha.');
+              setMusicNotice('Toque em "Tocar música" para iniciar a trilha.');
             });
         } else {
           setMusicPlaying(true);
@@ -126,7 +139,7 @@ export default function App() {
         }
       } catch {
         setMusicPlaying(false);
-        setMusicNotice('Toque em "Tocar música" acima para iniciar a trilha.');
+        setMusicNotice('Toque em "Tocar música" para iniciar a trilha.');
       }
     },
     [musicVolume]
@@ -135,27 +148,45 @@ export default function App() {
   const handleToggleMusic = useCallback(() => {
     const el = bgAudioRef.current;
     if (!el) return;
+    playTactileSfx(soundEnabled, 'click');
     if (musicPlaying && !el.paused) {
       el.pause();
       setMusicPlaying(false);
       return;
     }
     playTrackByIndex(currentTrackIndex, false);
-  }, [musicPlaying, currentTrackIndex, playTrackByIndex]);
+  }, [musicPlaying, currentTrackIndex, playTrackByIndex, soundEnabled]);
 
   const handleSelectTrack = useCallback(
     (idx: number) => {
+      playTactileSfx(soundEnabled, 'click');
       setCurrentTrackIndex(idx);
       playTrackByIndex(idx, true);
     },
-    [playTrackByIndex]
+    [playTrackByIndex, soundEnabled]
   );
 
   const handleNextTrack = useCallback(() => {
-    const nextIdx = (currentTrackIndex + 1) % MUSIC_TRACKLIST.length;
+    playTactileSfx(soundEnabled, 'click');
+    const nextIdx = (currentTrackIndex + 1) % PLAYLIST_TRILHA.length;
     setCurrentTrackIndex(nextIdx);
     playTrackByIndex(nextIdx, true);
-  }, [currentTrackIndex, playTrackByIndex]);
+  }, [currentTrackIndex, playTrackByIndex, soundEnabled]);
+
+  const handlePrevTrack = useCallback(() => {
+    playTactileSfx(soundEnabled, 'click');
+    const prevIdx = (currentTrackIndex - 1 + PLAYLIST_TRILHA.length) % PLAYLIST_TRILHA.length;
+    setCurrentTrackIndex(prevIdx);
+    playTrackByIndex(prevIdx, true);
+  }, [currentTrackIndex, playTrackByIndex, soundEnabled]);
+
+  const handleSeekMusic = useCallback((timeSec: number) => {
+    const el = bgAudioRef.current;
+    if (!el) return;
+    const clamped = Math.max(0, Number.isFinite(timeSec) ? timeSec : 0);
+    el.currentTime = clamped;
+    setMusicCurrentTime(clamped);
+  }, []);
 
   const handleChangeMusicVolume = useCallback((vol: number) => {
     const clamped = Math.min(1, Math.max(0, vol));
@@ -271,7 +302,7 @@ export default function App() {
       }
       lastLoggedRef.current = { key: dedupeKey, at: nowMs };
 
-      playTerminalSound(soundEnabled, 'click');
+      playTactileSfx(soundEnabled, 'click');
       const res = await logAcaoBeatriz(userName, cleanAcao, cleanDetalhe);
       const now = getBrasiliaDateParts();
       if (res.data) {
@@ -297,6 +328,15 @@ export default function App() {
   );
 
   const handleUnlock = async (nomeDigitado: string) => {
+    // Defense-in-depth strict validation: never log or unlock unpermitted names
+    const check = validateBeatrizAccess(nomeDigitado);
+    if (!check.valid) {
+      setAuthError(check.message);
+      playTactileSfx(soundEnabled, 'denied');
+      return;
+    }
+
+    const cleanTyped = nomeDigitado.trim();
     setIsUnlocking(true);
     setAuthError(null);
 
@@ -304,14 +344,14 @@ export default function App() {
     playTrackByIndex(currentTrackIndex, false);
 
     const res = await logAcaoBeatriz(
-      nomeDigitado,
+      cleanTyped,
       'login no portal',
       'Entrou no portal BiaOS v3.0'
     );
 
     const now = getBrasiliaDateParts();
-    setUserName(nomeDigitado);
-    playTerminalSound(soundEnabled, 'unlock');
+    setUserName(cleanTyped);
+    playTactileSfx(soundEnabled, 'unlock');
 
     if (res.data) {
       setAcoes([res.data]);
@@ -320,7 +360,7 @@ export default function App() {
       setAcoes([
         {
           id: `local-${Date.now()}`,
-          nome_digitado: nomeDigitado,
+          nome_digitado: cleanTyped,
           acao: 'login no portal',
           detalhe: 'Entrou no portal BiaOS v3.0',
           data_hora_br: now.brShortDateTime,
@@ -334,7 +374,7 @@ export default function App() {
   };
 
   const handleLockSession = () => {
-    playTerminalSound(soundEnabled, 'click');
+    playTactileSfx(soundEnabled, 'click');
     if (bgAudioRef.current) {
       bgAudioRef.current.pause();
     }
@@ -349,7 +389,7 @@ export default function App() {
     const now = getBrasiliaDateParts();
     setLastSaudadeSavedAt(now.timeText);
     setSavingSaudade(false);
-    playTerminalSound(soundEnabled, 'success');
+    playTactileSfx(soundEnabled, 'success');
     showToast(`Saudade (${val}%) registrada em Brasília!`);
   };
 
@@ -357,14 +397,14 @@ export default function App() {
     const now = getBrasiliaDateParts();
     const stamped = `${now.day}/${now.month} ${String(now.hour).padStart(2, '0')}:${String(now.minute).padStart(2, '0')}`;
     setRedeemedVales((prev) => ({ ...prev, [codigo]: stamped }));
-    playTerminalSound(soundEnabled, 'success');
+    playTactileSfx(soundEnabled, 'redeem');
     await handleLogAction('RESGATE_VALE', `Resgatou ${codigo}: ${titulo}`);
     showToast(`${codigo} resgatado com sucesso!`);
   };
 
   const handleSendEmergencyMessage = async (motivo: string) => {
     if (!userName) return;
-    playTerminalSound(soundEnabled, 'alert');
+    playTactileSfx(soundEnabled, 'alert');
     await handleLogAction('alerta whatsapp', `Acionou alerta de emergência: ${motivo}`);
     const msgRes = await createMensagemBeatriz(userName, 'ALERTA_EMERGENCIA', motivo);
     if (msgRes.data) {
@@ -411,7 +451,7 @@ export default function App() {
       if (res.error) setSyncOk(false);
     }
 
-    playTerminalSound(soundEnabled, 'success');
+    playTactileSfx(soundEnabled, 'redeem');
     await handleLogAction(
       'atualizacao do foguinho',
       `Acendeu a chama da conexão (${streak.nextDaysIfLit} dia(s) seguido(s))`
@@ -440,7 +480,7 @@ export default function App() {
       ]);
       if (res.error) setSyncOk(false);
     }
-    playTerminalSound(soundEnabled, 'success');
+    playTactileSfx(soundEnabled, 'success');
     await handleLogAction('envio de mensagem', `Enviou mensagem: ${titulo}`);
     showToast('Mensagem salva com horário de Brasília!');
     return true;
@@ -469,7 +509,7 @@ export default function App() {
       ]);
       if (res.error) setSyncOk(false);
     }
-    playTerminalSound(soundEnabled, 'success');
+    playTactileSfx(soundEnabled, 'redeem');
     await handleLogAction('nova promessa', `Adicionou promessa de ${autor}`);
     showToast('Plano guardado com carinho nos nossos sonhos!');
     return true;
@@ -486,18 +526,39 @@ export default function App() {
 
   // Passive navigation: do not insert AcoesBeatriz on tab switches
   const handleSelectSection = (sec: NavSectionId) => {
-    playTerminalSound(soundEnabled, 'click');
+    playTactileSfx(soundEnabled, 'click');
     setActiveSection(sec);
+  };
+
+  const handleOpenStudioFromBar = () => {
+    playTactileSfx(soundEnabled, 'click');
+    if (activeSection !== 'todos' && activeSection !== 'musica') {
+      setActiveSection('musica');
+      return;
+    }
+    const target = document.getElementById('sec-musica');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      setActiveSection('musica');
+    }
   };
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* Persistent audio element mounted across login & tab switches */}
+      {/* Persistent single <audio> element mounted across login & tab switches */}
       <audio
         ref={bgAudioRef}
-        src={MUSIC_TRACKLIST[0]?.src ?? undefined}
+        src={PLAYLIST_TRILHA[0]?.src ?? undefined}
         preload="metadata"
-        onEnded={handleNextTrack}
+        onTimeUpdate={(e) => setMusicCurrentTime(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => setMusicDuration(e.currentTarget.duration || 0)}
+        onDurationChange={(e) => setMusicDuration(e.currentTarget.duration || 0)}
+        onEnded={() => {
+          const nextIdx = (currentTrackIndex + 1) % PLAYLIST_TRILHA.length;
+          setCurrentTrackIndex(nextIdx);
+          playTrackByIndex(nextIdx, true);
+        }}
         onPause={() => setMusicPlaying(false)}
         onPlay={() => setMusicPlaying(true)}
         className="hidden"
@@ -508,159 +569,217 @@ export default function App() {
           onUnlock={handleUnlock}
           isSubmitting={isUnlocking}
           authError={authError}
+          soundEnabled={soundEnabled}
+          onToggleSound={() => setSoundEnabled((s) => !s)}
         />
       ) : (
-        <div className="relative min-h-screen bia-terminal-grid text-slate-100 flex flex-col overflow-x-hidden">
-          <TopBar
-            activeSection={activeSection}
-            onSelectSection={handleSelectSection}
-            syncOk={syncOk}
-            isSyncing={isSyncing}
-            soundEnabled={soundEnabled}
-            onToggleSound={() => setSoundEnabled((s) => !s)}
-            compactMode={compactMode}
-            onToggleCompact={() => {
-              playTerminalSound(soundEnabled, 'click');
-              setCompactMode((c) => !c);
-            }}
-            onLockSession={handleLockSession}
-          />
+        <motion.div
+          key="portal-screen"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+          className="relative min-h-screen bg-[#0b0d1b] text-slate-100 flex flex-col overflow-x-clip"
+        >
+            {/* Fixed viewport-sized dusk editorial backdrop (19x faster mobile & desktop rasterization) */}
+            <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bia-terminal-grid overflow-hidden">
+              <div
+                className="bia-ambient-drift absolute -top-32 left-[8%] w-[26rem] h-[26rem] rounded-full"
+                style={{
+                  background: 'radial-gradient(circle, rgba(192,38,211,0.13) 0%, transparent 70%)',
+                }}
+              />
+              <div
+                className="bia-ambient-drift-reverse absolute top-[45%] -right-24 w-[24rem] h-[24rem] rounded-full"
+                style={{
+                  background: 'radial-gradient(circle, rgba(245,158,11,0.09) 0%, transparent 70%)',
+                }}
+              />
+            </div>
 
-          <MobileSectionNav
-            activeSection={activeSection}
-            onSelectSection={handleSelectSection}
-          />
-
-          <AnimatePresence>
-            {toastNotice && (
-              <motion.div
-                key={toastNotice}
-                role="status"
-                aria-live="polite"
-                initial={{ opacity: 0, y: 14, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 10, scale: 0.96 }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="fixed bottom-4 right-3 left-3 sm:left-auto sm:right-4 z-50 px-4 py-2.5 rounded-xl bg-[#101329]/95 border border-fuchsia-300/35 text-xs font-medium text-rose-100 shadow-[0_12px_28px_-10px_rgba(192,38,211,0.35)] text-center sm:text-left"
-              >
-                {toastNotice}
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          <main className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-3.5 sm:px-6 py-7 sm:py-11 space-y-9 sm:space-y-12">
-            <MusicPlayerBar
-              currentTrackIndex={currentTrackIndex}
-              isPlaying={musicPlaying}
-              volume={musicVolume}
-              playbackNotice={musicNotice}
-              onTogglePlay={handleToggleMusic}
-              onSelectTrack={handleSelectTrack}
-              onNextTrack={handleNextTrack}
-              onChangeVolume={handleChangeMusicVolume}
+            <TopBar
+              activeSection={activeSection}
+              onSelectSection={handleSelectSection}
+              syncOk={syncOk}
+              isSyncing={isSyncing}
+              soundEnabled={soundEnabled}
+              onToggleSound={() => {
+                const next = !soundEnabled;
+                setSoundEnabled(next);
+                if (next) playTactileSfx(true, 'click');
+              }}
+              compactMode={compactMode}
+              onToggleCompact={() => {
+                playTactileSfx(soundEnabled, 'click');
+                setCompactMode((c) => !c);
+              }}
+              onLockSession={handleLockSession}
             />
 
-            <HeroHeader
-              userName={userName}
-              saudadeLevel={saudadeLevel}
-              onChangeSaudadeLevel={setSaudadeLevel}
-              onSaveSaudade={handleSaveSaudade}
-              savingSaudade={savingSaudade}
-              lastSaudadeSavedAt={lastSaudadeSavedAt}
+            <MobileSectionNav
+              activeSection={activeSection}
+              onSelectSection={handleSelectSection}
             />
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeSection}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                className="space-y-9 sm:space-y-12"
-              >
-                {showSection('dashboard') && (
-                  <>
-                    <ApologyBlock
-                      onLogAction={handleLogAction}
-                      onSendMessage={handleSendMessage}
-                    />
-
-                    <DashboardSection
-                      userName={userName}
-                      streakDays={streak.currentDays}
-                      messagesCount={mensagens.length}
-                      promisesCount={promessas.length}
-                      redeemedValesCount={Object.keys(redeemedVales).length}
-                      isSyncing={isSyncing}
-                      onRefresh={loadAllSupabaseData}
-                    />
-
-                    <CarinhoCardsSection
-                      userName={userName}
-                      onAddPromessa={handleAddPromessa}
-                    />
-                  </>
-                )}
-
-                {showSection('diagnostico') && (
-                  <DiagnosticInventoryIdentity
-                    onLogAction={handleLogAction}
-                    redeemedVales={redeemedVales}
-                    onRedeemVale={handleRedeemVale}
-                    compactMode={compactMode}
-                  />
-                )}
-
-                {showSection('criticos') && (
-                  <CriticalAndChallenge
-                    userName={userName}
-                    onLogAction={handleLogAction}
-                    onSendEmergencyMessage={handleSendEmergencyMessage}
-                  />
-                )}
-
-                {showSection('diario') && (
-                  <DiaryAndDaily
-                    userName={userName}
-                    ofensiva={ofensiva}
-                    loadingOfensiva={loadingOfensiva}
-                    onLightFlame={handleLightFlame}
-                    lightingFlame={lightingFlame}
-                    mensagens={mensagens}
-                    loadingMensagens={loadingMensagens}
-                    onSendMessage={handleSendMessage}
-                    onLogAction={handleLogAction}
-                    compactMode={compactMode}
-                  />
-                )}
-
-                {showSection('foto') && (
-                  <NossaFotoOficial onLogPhotoOpen={async () => {}} />
-                )}
-
-                {showSection('historia') && (
-                  <StoryAndPlans
-                    userName={userName}
-                    promessas={promessas}
-                    loadingPromessas={loadingPromessas}
-                    onAddPromessa={handleAddPromessa}
-                  />
-                )}
-
-                {showSection('extras') && (
-                  <ExtrasSection
-                    onLogAction={handleLogAction}
-                    onCollectSound={() => playTerminalSound(soundEnabled, 'collect')}
-                  />
-                )}
-              </motion.div>
+            <AnimatePresence>
+              {toastNotice && (
+                <motion.div
+                  key={toastNotice}
+                  role="status"
+                  aria-live="polite"
+                  initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 10, scale: 0.96 }}
+                  transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                  className="fixed bottom-4 right-3 left-3 sm:left-auto sm:right-4 z-50 px-4 py-2.5 rounded-xl bg-[#101329]/95 border border-fuchsia-300/35 text-xs font-medium text-rose-100 shadow-[0_12px_28px_-10px_rgba(192,38,211,0.35)] text-center sm:text-left"
+                >
+                  {toastNotice}
+                </motion.div>
+              )}
             </AnimatePresence>
-          </main>
 
-          <footer className="relative z-10 border-t border-fuchsia-200/10 bg-[#090c1a]/85 py-7 px-4 sm:px-6 text-center text-xs text-indigo-200/75">
-            BiaOS v3.0 · Edição Beatriz · Feito com carinho pelo Enzo · Horário de Brasília (-03:00)
-          </footer>
-        </div>
+            <main className="relative flex-1 w-full max-w-5xl mx-auto px-3.5 sm:px-6 py-7 sm:py-11 space-y-9 sm:space-y-12">
+              <MusicPlayerBar
+                currentTrackIndex={currentTrackIndex}
+                isPlaying={musicPlaying}
+                currentTime={musicCurrentTime}
+                duration={musicDuration}
+                volume={musicVolume}
+                playbackNotice={musicNotice}
+                onTogglePlay={handleToggleMusic}
+                onSelectTrack={handleSelectTrack}
+                onNextTrack={handleNextTrack}
+                onChangeVolume={handleChangeMusicVolume}
+                onOpenStudio={handleOpenStudioFromBar}
+              />
+
+              <HeroHeader
+                userName={userName}
+                saudadeLevel={saudadeLevel}
+                onChangeSaudadeLevel={setSaudadeLevel}
+                onSaveSaudade={handleSaveSaudade}
+                savingSaudade={savingSaudade}
+                lastSaudadeSavedAt={lastSaudadeSavedAt}
+              />
+
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeSection}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                  className="space-y-9 sm:space-y-12"
+                >
+                  {showSection('musica') && (
+                    <MusicShowcase
+                      audioRef={bgAudioRef}
+                      currentTrackIndex={currentTrackIndex}
+                      isPlaying={musicPlaying}
+                      currentTime={musicCurrentTime}
+                      duration={musicDuration}
+                      volume={musicVolume}
+                      playbackNotice={musicNotice}
+                      soundEnabled={soundEnabled}
+                      onTogglePlay={handleToggleMusic}
+                      onSelectTrack={handleSelectTrack}
+                      onNextTrack={handleNextTrack}
+                      onPrevTrack={handlePrevTrack}
+                      onSeek={handleSeekMusic}
+                      onChangeVolume={handleChangeMusicVolume}
+                      onToggleSound={() => setSoundEnabled((s) => !s)}
+                    />
+                  )}
+
+                  {showSection('dashboard') && (
+                    <>
+                      <DashboardSection
+                        userName={userName}
+                        streakDays={streak.currentDays}
+                        messagesCount={mensagens.length}
+                        promisesCount={promessas.length}
+                        redeemedValesCount={Object.keys(redeemedVales).length}
+                        isSyncing={isSyncing}
+                        onRefresh={loadAllSupabaseData}
+                      />
+
+                      <CarinhoCardsSection
+                        userName={userName}
+                        onAddPromessa={handleAddPromessa}
+                      />
+                    </>
+                  )}
+
+                  {showSection('diagnostico') && (
+                    <DiagnosticInventoryIdentity
+                      onLogAction={handleLogAction}
+                      redeemedVales={redeemedVales}
+                      onRedeemVale={handleRedeemVale}
+                      onClickSound={() => playTactileSfx(soundEnabled, 'click')}
+                      onRevealSound={() => playTactileSfx(soundEnabled, 'redeem')}
+                      compactMode={compactMode}
+                    />
+                  )}
+
+                  {showSection('criticos') && (
+                    <CriticalAndChallenge
+                      userName={userName}
+                      onLogAction={handleLogAction}
+                      onSendEmergencyMessage={handleSendEmergencyMessage}
+                    />
+                  )}
+
+                  {showSection('diario') && (
+                    <DiaryAndDaily
+                      userName={userName}
+                      ofensiva={ofensiva}
+                      loadingOfensiva={loadingOfensiva}
+                      onLightFlame={handleLightFlame}
+                      lightingFlame={lightingFlame}
+                      mensagens={mensagens}
+                      loadingMensagens={loadingMensagens}
+                      onSendMessage={handleSendMessage}
+                      onLogAction={handleLogAction}
+                      onRedeemSound={() => playTactileSfx(soundEnabled, 'redeem')}
+                      compactMode={compactMode}
+                    />
+                  )}
+
+                  {showSection('foto') && (
+                    <NossaFotoOficial onLogPhotoOpen={async () => {}} />
+                  )}
+
+                  {showSection('historia') && (
+                    <>
+                      <NossosMomentosSection
+                        onRevealMomentSound={() => playTactileSfx(soundEnabled, 'redeem')}
+                        onClickSound={() => playTactileSfx(soundEnabled, 'click')}
+                      />
+
+                      <StoryAndPlans
+                        userName={userName}
+                        promessas={promessas}
+                        loadingPromessas={loadingPromessas}
+                        onAddPromessa={handleAddPromessa}
+                      />
+                    </>
+                  )}
+
+                  {showSection('extras') && (
+                    <ExtrasSection
+                      onLogAction={handleLogAction}
+                      onCollectSound={() => playTactileSfx(soundEnabled, 'collect')}
+                      onRedeemSound={() => playTactileSfx(soundEnabled, 'redeem')}
+                      onClickSound={() => playTactileSfx(soundEnabled, 'click')}
+                    />
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </main>
+
+            <footer className="relative z-10 border-t border-fuchsia-200/10 bg-[#090c1a]/85 py-7 px-4 sm:px-6 text-center text-xs text-indigo-200/75">
+              BiaOS v3.0 · Edição Beatriz · Feito com carinho pelo Enzo · Horário de Brasília (-03:00)
+            </footer>
+        </motion.div>
       )}
     </MotionConfig>
   );

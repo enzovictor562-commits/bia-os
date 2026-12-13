@@ -173,7 +173,7 @@ export const NossaFotoOficial: React.FC<NossaFotoOficialProps> = ({ onLogPhotoOp
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-500/20 via-fuchsia-500/20 to-cyan-500/20 border border-fuchsia-300/35 text-fuchsia-100 shrink-0">
               <ShieldCheck className="w-3.5 h-3.5 text-cyan-300 shrink-0" aria-hidden="true" />
-              <span>10/12/2026 · REGISTRO OFICIAL</span>
+              <span>08/12/2026 · REGISTRO OFICIAL</span>
             </span>
           </div>
         </div>
@@ -295,7 +295,7 @@ export const NossaFotoOficial: React.FC<NossaFotoOficialProps> = ({ onLogPhotoOp
         {/* Editorial Caption & Spotlight Trigger (No Camera Button) */}
         <div className="bia-surface-inner rounded-2xl p-5 sm:p-7 max-w-2xl mx-auto text-center space-y-4 border border-fuchsia-300/25">
           <div className="flex flex-wrap items-center justify-center gap-2 font-mono text-[11px] tracking-wider">
-            <span className="text-cyan-300">10/12/2026 · REGISTRO OFICIAL</span>
+            <span className="text-cyan-300">08/12/2026 · REGISTRO OFICIAL</span>
             <span aria-hidden="true" className="text-indigo-300/45">
               ·
             </span>
@@ -353,7 +353,7 @@ export const NossaFotoOficial: React.FC<NossaFotoOficialProps> = ({ onLogPhotoOp
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-mono text-[11px] text-cyan-300">
-                    10/12/2026 · REGISTRO OFICIAL
+                    08/12/2026 · REGISTRO OFICIAL
                   </p>
                   <h3
                     id="foto-lightbox-title"

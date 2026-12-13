@@ -1,0 +1,61 @@
+export interface MusicTrackItem {
+  id: string;
+  faixaLabel: string;
+  titulo: string;
+  artista: string;
+  src: string;
+  duracaoSugerida?: string;
+  /**
+   * Edite aqui a dedicatória especial que aparece para a Beatriz nesta faixa.
+   */
+  dedicatoria: string;
+}
+
+/**
+ * PLAYLIST OFICIAL DO BIAOS v3.0
+ * Para personalizar as dedicatórias ou adicionar novas músicas no futuro,
+ * basta editar o campo `dedicatoria` de cada faixa abaixo.
+ */
+export const PLAYLIST_TRILHA: MusicTrackItem[] = [
+  {
+    id: 'eu-amo-voce',
+    faixaLabel: 'Faixa 01 · Principal',
+    titulo: 'Eu Amo Você',
+    artista: 'Tim Maia',
+    src: '/assets/aistudio/Tim_Maia_-_Eu_Amo_Voce__mp3.pm__711941f1.mp3',
+    dedicatoria: 'Clássico direto do coração para embalar a sua chegada ao nosso cantinho.',
+  },
+  {
+    id: 'vem-ca',
+    faixaLabel: 'Faixa 02 · Especial',
+    titulo: 'Vem Cá',
+    artista: 'Pelé MilFlows',
+    src: '/assets/aistudio/pelemilflows-pele-milflows-vem-ca-6d85367f_130146f5.mp3',
+    dedicatoria:
+      'Para aqueles momentos em que a única vontade é te puxar para perto e esquecer o relógio lá fora.',
+  },
+  {
+    id: 'aqueles-olhos',
+    faixaLabel: 'Faixa 03 · Especial',
+    titulo: 'Aqueles Olhos',
+    artista: 'Dom',
+    src: '/assets/aistudio/Dom_M_-_Aqueles_Olhos__mp3.pm__80ec74af.mp3',
+    dedicatoria:
+      'Porque existe uma paz rara no teu olhar que desmonta qualquer cansaço em segundos.',
+  },
+  {
+    id: 'velha-infancia',
+    faixaLabel: 'Faixa 04 · Memória',
+    titulo: 'Velha Infância',
+    artista: 'Tribalistas',
+    src: '/assets/aistudio/Tribalistas_-_Velha_Inf_ncia_db090dc6.mp3',
+    dedicatoria: 'Você é assim, um sonho pra mim, leveza pura em cada acorde.',
+  },
+];
+
+export const ALIANCA_DEDICATORIA = {
+  titulo: 'Aliança',
+  artista: 'Tribalistas',
+  verso: 'Se um dia eu te encontrar do jeito que sonhei...',
+  nota: 'Espaço reservado com carinho para a nossa música símbolo.',
+};

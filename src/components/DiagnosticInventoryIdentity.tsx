@@ -14,6 +14,8 @@ interface DiagnosticInventoryIdentityProps {
   onLogAction: (acao: string, detalhe: string) => Promise<void>;
   redeemedVales: Record<string, string>;
   onRedeemVale: (codigo: string, titulo: string) => Promise<void>;
+  onClickSound?: () => void;
+  onRevealSound?: () => void;
   compactMode: boolean;
 }
 
@@ -29,6 +31,8 @@ export const DiagnosticInventoryIdentity: React.FC<DiagnosticInventoryIdentityPr
   onLogAction,
   redeemedVales,
   onRedeemVale,
+  onClickSound,
+  onRevealSound,
   compactMode,
 }) => {
   // 02 / Roleta de motivos (12 sem repetir até fechar o ciclo + carrossel de 3 cartões visíveis)
@@ -62,6 +66,7 @@ export const DiagnosticInventoryIdentity: React.FC<DiagnosticInventoryIdentityPr
 
   const handleSpinMotivo = async () => {
     if (isSpinning) return;
+    onClickSound?.();
 
     const { pickedIndex, nextUsedIndices, cycleCompleted } = drawNextCycleItem(
       MOTIVOS_ROLETA.length,
@@ -107,6 +112,7 @@ export const DiagnosticInventoryIdentity: React.FC<DiagnosticInventoryIdentityPr
     spinTimerRef.current = window.setTimeout(() => {
       setIsSpinning(false);
       setRevealedMotivoIdx(pickedIndex);
+      onRevealSound?.();
     }, 1780);
   };
 

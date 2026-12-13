@@ -27,6 +27,7 @@ interface DiaryAndDailyProps {
   loadingMensagens: boolean;
   onSendMessage: (titulo: string, mensagem: string) => Promise<boolean>;
   onLogAction: (acao: string, detalhe: string) => Promise<void>;
+  onRedeemSound?: () => void;
   compactMode: boolean;
 }
 
@@ -40,6 +41,7 @@ export const DiaryAndDaily: React.FC<DiaryAndDailyProps> = ({
   loadingMensagens,
   onSendMessage,
   onLogAction,
+  onRedeemSound,
   compactMode,
 }) => {
   const brasilia = getBrasiliaDateParts();
@@ -108,6 +110,7 @@ export const DiaryAndDaily: React.FC<DiaryAndDailyProps> = ({
 
   const handleRevealValeMimo = async () => {
     setValeMimoRevealed(true);
+    onRedeemSound?.();
     await onLogAction(
       'clique em vale',
       `Revelou vale-mimo de ${brasilia.isoDate}: ${VALES_MIMO_DIARIOS[dailyValeIndex]}`
