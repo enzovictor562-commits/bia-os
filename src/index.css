@@ -232,11 +232,11 @@
   cursor: pointer;
 }
 
-/* Pure CSS/DOM Twinkling Starlight for Nossa Foto Oficial (Compositor-only transform + opacity) */
+/* Pure CSS/DOM Twinkling Starlight & Tiny Floating Hearts for Nossa Foto Oficial */
 @keyframes biaStarTwinkle {
   0%, 100% {
-    opacity: 0.32;
-    transform: translate3d(0, 0, 0) scale(0.76) rotate(0deg);
+    opacity: 0.34;
+    transform: translate3d(0, 0, 0) scale(0.78) rotate(0deg);
   }
   50% {
     opacity: 1;
@@ -246,6 +246,100 @@
 
 .bia-star-twinkle {
   animation: biaStarTwinkle var(--star-dur, 3.2s) ease-in-out var(--star-delay, 0s) infinite;
+}
+
+@keyframes biaHeartFloat {
+  0%, 100% {
+    opacity: 0.55;
+    transform: translate3d(0, 2px, 0) scale(0.88) rotate(-4deg);
+  }
+  50% {
+    opacity: 0.98;
+    transform: translate3d(0, -5px, 0) scale(1.08) rotate(6deg);
+  }
+}
+
+.bia-heart-float {
+  animation: biaHeartFloat var(--heart-dur, 3.4s) ease-in-out var(--heart-delay, 0s) infinite;
+}
+
+/* Pure CSS Minimalist Vinyl Disc (spins only when playing) */
+@keyframes biaVinylSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.bia-vinyl-disc {
+  will-change: transform;
+  animation: biaVinylSpin 9s linear infinite;
+  animation-play-state: paused;
+}
+
+.bia-vinyl-disc[data-playing="true"] {
+  animation-play-state: running;
+}
+
+/* Pure CSS 3-Bar Editorial Equalizer (compositor-only scaleY) */
+@keyframes biaEqPulse {
+  0%, 100% {
+    transform: scaleY(0.28);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.bia-eq-bar {
+  transform-origin: bottom center;
+  transform: scaleY(var(--eq-rest, 0.45));
+  opacity: 0.7;
+  transition: transform 240ms ease, opacity 240ms ease;
+}
+
+.bia-eq-bar[data-playing="true"] {
+  animation: biaEqPulse var(--eq-dur, 0.9s) cubic-bezier(0.37, 0, 0.63, 1) var(--eq-delay, 0s) infinite;
+}
+
+/* Nosso Dialeto: Lightweight CSS Book Cover & Open Spread */
+.bia-book-stage {
+  perspective: 1400px;
+}
+
+.bia-book-cover {
+  transform-origin: left center;
+  transition:
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 420ms ease;
+}
+
+.bia-book-cover[data-open="true"] {
+  opacity: 0;
+  transform: rotateY(-135deg) scale(0.96);
+  pointer-events: none;
+}
+
+.bia-book-interior {
+  transform-origin: center top;
+  transition:
+    transform 560ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 420ms ease;
+}
+
+.bia-book-interior[data-open="false"] {
+  opacity: 0;
+  transform: perspective(1200px) rotateY(10deg) translate3d(0, 10px, 0) scale(0.98);
+  pointer-events: none;
+}
+
+.bia-book-interior[data-open="true"] {
+  opacity: 1;
+  transform: perspective(1200px) rotateY(0deg) translate3d(0, 0, 0) scale(1);
 }
 
 /* Roleta Multi-Card Carousel Spin Deceleration */
@@ -327,6 +421,11 @@
   .bia-envelope-seal,
   .bia-letter-sheet,
   .bia-star-twinkle,
+  .bia-heart-float,
+  .bia-vinyl-disc,
+  .bia-eq-bar,
+  .bia-book-cover,
+  .bia-book-interior,
   .bia-ambient-drift,
   .bia-ambient-drift-reverse,
   button,

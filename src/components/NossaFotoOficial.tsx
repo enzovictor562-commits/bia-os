@@ -115,6 +115,51 @@ const CORNER_GLINTS: TwinkleStarSpec[] = [
   },
 ];
 
+interface FloatingHeartSpec {
+  id: string;
+  positionClass: string;
+  size: number;
+  colorClass: string;
+  duration: string;
+  delay: string;
+}
+
+// Discreet tiny pure-CSS animated hearts placed strictly along the outer frame perimeter
+const FRAME_HEARTS: FloatingHeartSpec[] = [
+  {
+    id: 'h1',
+    positionClass: '-top-3.5 left-1/2 -translate-x-1/2',
+    size: 14,
+    colorClass: 'text-rose-300/90',
+    duration: '3.2s',
+    delay: '0.2s',
+  },
+  {
+    id: 'h2',
+    positionClass: 'top-1/3 -left-3.5 sm:-left-6',
+    size: 13,
+    colorClass: 'text-fuchsia-300/85',
+    duration: '3.6s',
+    delay: '0.9s',
+  },
+  {
+    id: 'h3',
+    positionClass: 'top-1/2 -right-3.5 sm:-right-6',
+    size: 14,
+    colorClass: 'text-rose-200/90',
+    duration: '3.1s',
+    delay: '0.5s',
+  },
+  {
+    id: 'h4',
+    positionClass: '-bottom-3.5 left-1/2 -translate-x-1/2',
+    size: 13,
+    colorClass: 'text-amber-200/85',
+    duration: '3.7s',
+    delay: '1.2s',
+  },
+];
+
 const SparkleStarSvg: React.FC<{ size: number; className?: string }> = ({ size, className }) => (
   <svg
     width={size}
@@ -125,6 +170,19 @@ const SparkleStarSvg: React.FC<{ size: number; className?: string }> = ({ size, 
     className={className}
   >
     <path d="M12 1.5L14.4 9.6L22.5 12L14.4 14.4L12 22.5L9.6 14.4L1.5 12L9.6 9.6L12 1.5Z" />
+  </svg>
+);
+
+const MiniHeartSvg: React.FC<{ size: number; className?: string }> = ({ size, className }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
   </svg>
 );
 
@@ -188,21 +246,15 @@ export const NossaFotoOficial: React.FC<NossaFotoOficialProps> = ({ onLogPhotoOp
           </p>
         </div>
 
-        {/* Editorial Portrait Frame with Pure CSS/DOM Starlight Sparkles */}
-        <div className="relative py-3 px-2 sm:px-6">
-          {/* Luminous Starlight Halo */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-6 top-4 bottom-4 mx-auto max-w-md rounded-full bg-gradient-to-br from-fuchsia-500/20 via-violet-500/15 to-cyan-500/18 blur-xl"
-          />
-
+        {/* Editorial Portrait Frame with Pure CSS/DOM Starlight & Animated Hearts */}
+        <div className="relative py-4 px-2 sm:px-6">
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className="relative mx-auto w-full max-w-[390px]"
           >
-            {/* Outer Twinkling Stars Layer (Pure DOM + CSS Keyframes, Zero Canvas) */}
+            {/* Outer Twinkling Stars & Tiny Hearts Layer (Pure CSS Keyframes, Zero Face Overlap) */}
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20">
               {FRAME_SPARKLES.map((star) => (
                 <span
@@ -216,6 +268,21 @@ export const NossaFotoOficial: React.FC<NossaFotoOficialProps> = ({ onLogPhotoOp
                   className={`bia-star-twinkle absolute ${star.positionClass} ${star.colorClass}`}
                 >
                   <SparkleStarSvg size={star.size} />
+                </span>
+              ))}
+
+              {FRAME_HEARTS.map((heart) => (
+                <span
+                  key={heart.id}
+                  style={
+                    {
+                      '--heart-dur': heart.duration,
+                      '--heart-delay': heart.delay,
+                    } as React.CSSProperties
+                  }
+                  className={`bia-heart-float absolute ${heart.positionClass} ${heart.colorClass}`}
+                >
+                  <MiniHeartSvg size={heart.size} />
                 </span>
               ))}
             </div>

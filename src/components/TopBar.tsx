@@ -9,6 +9,7 @@ export type NavSectionId =
   | 'criticos'
   | 'diario'
   | 'foto'
+  | 'dialeto'
   | 'historia'
   | 'extras';
 
@@ -32,6 +33,7 @@ const SECTION_LINKS: { id: NavSectionId; label: string }[] = [
   { id: 'criticos', label: 'Desafio' },
   { id: 'diario', label: 'Diário' },
   { id: 'foto', label: 'Foto' },
+  { id: 'dialeto', label: 'Dialeto' },
   { id: 'historia', label: 'Momentos' },
   { id: 'extras', label: 'Cartas' },
 ];

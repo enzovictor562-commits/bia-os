@@ -1,8 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { getBrasiliaDateParts } from '../utils/brasiliaTime';
+import { resolveSupabaseAnonKey, resolveSupabaseUrl } from '../utils/supabaseConfig';
 
-export const SUPABASE_URL = 'https://qzkrphgdjpawxschhvnj.supabase.co';
-export const SUPABASE_ANON_KEY = 'sb_publishable_64xDppkSIaXX2L-W0Soyyg_GewQJzrg';
+export const SUPABASE_URL = resolveSupabaseUrl(import.meta.env?.VITE_SUPABASE_URL);
+export const SUPABASE_ANON_KEY = resolveSupabaseAnonKey(import.meta.env?.VITE_SUPABASE_ANON_KEY);
 
 // Explicitly disable browser session persistence so no login/session is saved in localStorage/cookies.
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -42,6 +43,14 @@ export interface OfensivaFoguinhoRow {
   id: number | string;
   dias_seguidos: number;
   ultimo_dia_brasilia: string | null;
+}
+
+export interface DictionaryEntryRow {
+  id?: number | string;
+  term: string;
+  meaning: string | null;
+  added_by: string;
+  created_at?: string | null;
 }
 
 export interface ServiceResult<T> {
@@ -274,3 +283,95 @@ export async function upsertOfensivaFoguinho(
     };
   }
 }
+
+export async function fetchDictionaryEntries(): Promise<ServiceResult<DictionaryEntryRow[]>> {
+  try {
+    const orderedRes = await supabase
+      .from('dictionary_entries')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (!orderedRes.error) {
+      return { data: (orderedRes.data ?? []) as DictionaryEntryRow[], error: null };
+    }
+
+    const msg = orderedRes.error.message ?? '';
+    const isMissingColumn =
+      orderedRes.error.code === '42703' || /created_at/i.test(msg);
+    if (!isMissingColumn) {
+      return { data: null, error: msg };
+    }
+
+    // Fallback cleanly if table has no created_at column
+    const fallbackRes = await supabase.from('dictionary_entries').select('*').limit(100);
+    if (fallbackRes.error) {
+      return { data: null, error: fallbackRes.error.message };
+    }
+    return { data: (fallbackRes.data ?? []) as DictionaryEntryRow[], error: null };
+  } catch (err) {
+    return {
+      data: null,
+      error: err instanceof Error ? err.message : 'Falha ao carregar o Nosso Dialeto',
+    };
+  }
+}
+
+export async function createDictionaryEntry(
+  term: string,
+  meaning: string,
+  addedBy: 'Enzo' | 'Bia'
+): Promise<ServiceResult<DictionaryEntryRow>> {
+  try {
+    const cleanTerm = term.trim();
+    const cleanMeaning = meaning.trim();
+    const { data, error } = await supabase
+      .from('dictionary_entries')
+      .insert([
+        {
+          term: cleanTerm,
+          meaning: cleanMeaning,
+          added_by: addedBy,
+        },
+      ])
+      .select()
+      .single();
+
+    if (error) {
+      return { data: null, error: error.message };
+    }
+    return { data: data as DictionaryEntryRow, error: null };
+  } catch (err) {
+    return {
+      data: null,
+      error: err instanceof Error ? err.message : 'Falha ao guardar expressão no Nosso Dialeto',
+    };
+  }
+}
+
+export function subscribeDictionaryEntries(
+  onInsert: (entry: DictionaryEntryRow) => void
+): () => void {
+  try {
+    const channel = supabase
+      .channel('dictionary_entries_realtime')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'dictionary_entries' },
+        (payload) => {
+          const row = payload.new as DictionaryEntryRow | undefined;
+          if (row && typeof row.term === 'string') {
+            onInsert(row);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel).catch(() => {});
+    };
+  } catch {
+    return () => {};
+  }
+}
+

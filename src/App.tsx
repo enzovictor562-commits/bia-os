@@ -11,20 +11,26 @@ import { DiagnosticInventoryIdentity } from './components/DiagnosticInventoryIde
 import { CriticalAndChallenge } from './components/CriticalAndChallenge';
 import { DiaryAndDaily } from './components/DiaryAndDaily';
 import { NossaFotoOficial } from './components/NossaFotoOficial';
+import { VersiculoDestaque } from './components/VersiculoDestaque';
+import { NossoDialetoBook } from './components/NossoDialetoBook';
 import { NossosMomentosSection } from './components/NossosMomentosSection';
 import { StoryAndPlans } from './components/StoryAndPlans';
 import { ExtrasSection } from './components/ExtrasSection';
 import { PLAYLIST_TRILHA } from './data/playlist';
 import {
+  createDictionaryEntry,
   createMensagemBeatriz,
   createPromessa,
   fetchAcoesBeatriz,
+  fetchDictionaryEntries,
   fetchMensagensBeatriz,
   fetchOfensivaFoguinho,
   fetchPromessas,
   logAcaoBeatriz,
+  subscribeDictionaryEntries,
   upsertOfensivaFoguinho,
   type AcaoBeatrizRow,
+  type DictionaryEntryRow,
   type MensagemBeatrizRow,
   type OfensivaFoguinhoRow,
   type PromessaDeMeuAmorRow,
@@ -35,6 +41,7 @@ import {
   getBrasiliaDateParts,
 } from './utils/brasiliaTime';
 import { validateBeatrizAccess } from './utils/authValidation';
+import { mergeDialectEntries, type DialectAuthor } from './utils/dialectHelpers';
 import { initMobileSfxUnlock, playTactileSfx } from './utils/soundEffects';
 
 export default function App() {
@@ -87,6 +94,10 @@ export default function App() {
   const [loadingOfensiva, setLoadingOfensiva] = useState(false);
   const [lightingFlame, setLightingFlame] = useState(false);
 
+  const [dialectEntries, setDialectEntries] = useState<DictionaryEntryRow[]>([]);
+  const [loadingDialect, setLoadingDialect] = useState(false);
+  const [errorDialect, setErrorDialect] = useState<string | null>(null);
+
   const [toastNotice, setToastNotice] = useState<string | null>(null);
 
   // Unused reads reserved for state consistency
@@ -98,6 +109,14 @@ export default function App() {
   useEffect(() => {
     return initMobileSfxUnlock();
   }, []);
+
+  // Subscribe to realtime dictionary_entries inserts while authenticated
+  useEffect(() => {
+    if (!userName) return;
+    return subscribeDictionaryEntries((entry) => {
+      setDialectEntries((prev) => mergeDialectEntries(prev, entry));
+    });
+  }, [userName]);
 
   const showToast = useCallback((text: string) => {
     setToastNotice(text);
@@ -196,18 +215,32 @@ export default function App() {
     }
   }, []);
 
+  const loadDialectData = useCallback(async () => {
+    setLoadingDialect(true);
+    const res = await fetchDictionaryEntries();
+    if (!res.error && res.data) {
+      setDialectEntries(res.data);
+      setErrorDialect(null);
+    } else if (res.error) {
+      setErrorDialect(res.error);
+    }
+    setLoadingDialect(false);
+  }, []);
+
   const loadAllSupabaseData = useCallback(async () => {
     setIsSyncing(true);
     setLoadingAcoes(true);
     setLoadingPromessas(true);
     setLoadingMensagens(true);
     setLoadingOfensiva(true);
+    setLoadingDialect(true);
 
-    const [acoesRes, promessasRes, mensagensRes, ofensivaRes] = await Promise.all([
+    const [acoesRes, promessasRes, mensagensRes, ofensivaRes, dialectRes] = await Promise.all([
       fetchAcoesBeatriz(20),
       fetchPromessas(),
       fetchMensagensBeatriz(),
       fetchOfensivaFoguinho(),
+      fetchDictionaryEntries(),
     ]);
 
     let anyError = false;
@@ -278,11 +311,19 @@ export default function App() {
       anyError = true;
     }
 
+    if (!dialectRes.error && dialectRes.data) {
+      setDialectEntries(dialectRes.data);
+      setErrorDialect(null);
+    } else if (dialectRes.error) {
+      setErrorDialect(dialectRes.error);
+    }
+
     setSyncOk(!anyError);
     setLoadingAcoes(false);
     setLoadingPromessas(false);
     setLoadingMensagens(false);
     setLoadingOfensiva(false);
+    setLoadingDialect(false);
     setIsSyncing(false);
   }, []);
 
@@ -515,6 +556,33 @@ export default function App() {
     return true;
   };
 
+  const handleAddDialectEntry = async (
+    term: string,
+    meaning: string,
+    addedBy: DialectAuthor
+  ): Promise<boolean> => {
+    const res = await createDictionaryEntry(term, meaning, addedBy);
+    if (res.data) {
+      setDialectEntries((prev) => mergeDialectEntries(prev, res.data!));
+      setErrorDialect(null);
+    } else {
+      setDialectEntries((prev) =>
+        mergeDialectEntries(prev, {
+          id: `local-dialeto-${Date.now()}`,
+          term,
+          meaning,
+          added_by: addedBy,
+          created_at: getBrasiliaDateParts().isoTimestamp,
+        })
+      );
+      if (res.error) setErrorDialect(res.error);
+    }
+    playTactileSfx(soundEnabled, 'redeem');
+    void handleLogAction('nosso dialeto', `Adicionou "${term}" (${addedBy})`);
+    showToast(`"${term}" guardado no Nosso Dialeto!`);
+    return true;
+  };
+
   const brasilia = getBrasiliaDateParts();
   const streak = computeStreakState(
     ofensiva?.dias_seguidos,
@@ -672,7 +740,6 @@ export default function App() {
                 >
                   {showSection('musica') && (
                     <MusicShowcase
-                      audioRef={bgAudioRef}
                       currentTrackIndex={currentTrackIndex}
                       isPlaying={musicPlaying}
                       currentTime={musicCurrentTime}
@@ -745,7 +812,21 @@ export default function App() {
                   )}
 
                   {showSection('foto') && (
-                    <NossaFotoOficial onLogPhotoOpen={async () => {}} />
+                    <>
+                      <NossaFotoOficial onLogPhotoOpen={async () => {}} />
+                      <VersiculoDestaque />
+                    </>
+                  )}
+
+                  {showSection('dialeto') && (
+                    <NossoDialetoBook
+                      entries={dialectEntries}
+                      loading={loadingDialect}
+                      error={errorDialect}
+                      onRefresh={loadDialectData}
+                      onAddEntry={handleAddDialectEntry}
+                      onClickSound={() => playTactileSfx(soundEnabled, 'click')}
+                    />
                   )}
 
                   {showSection('historia') && (

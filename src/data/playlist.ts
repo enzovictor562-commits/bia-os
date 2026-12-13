@@ -13,8 +13,7 @@ export interface MusicTrackItem {
 
 /**
  * PLAYLIST OFICIAL DO BIAOS v3.0
- * Para personalizar as dedicatórias ou adicionar novas músicas no futuro,
- * basta editar o campo `dedicatoria` de cada faixa abaixo.
+ * Inclui todas as faixas anteriores + as duas faixas do Raça Negra.
  */
 export const PLAYLIST_TRILHA: MusicTrackItem[] = [
   {
@@ -50,6 +49,24 @@ export const PLAYLIST_TRILHA: MusicTrackItem[] = [
     artista: 'Tribalistas',
     src: '/assets/aistudio/Tribalistas_-_Velha_Inf_ncia_db090dc6.mp3',
     dedicatoria: 'Você é assim, um sonho pra mim, leveza pura em cada acorde.',
+  },
+  {
+    id: 'doce-paixao',
+    faixaLabel: 'Faixa 05 · Especial',
+    titulo: 'Doce Paixão',
+    artista: 'Raça Negra',
+    src: '/audio/doce-paixao.mp3',
+    dedicatoria:
+      'Para lembrar do jeito leve e doce como você chegou e mudou todos os meus dias para melhor.',
+  },
+  {
+    id: 'me-leva-junto-com-voce',
+    faixaLabel: 'Faixa 06 · Especial',
+    titulo: 'Me Leva Junto com Você',
+    artista: 'Raça Negra',
+    src: '/audio/me-leva-junto-com-voce.mp3',
+    dedicatoria:
+      'Porque em qualquer caminho, qualquer plano e qualquer dia da semana, é ao teu lado que eu quero estar.',
   },
 ];
 
