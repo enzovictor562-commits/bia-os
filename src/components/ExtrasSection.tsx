@@ -267,7 +267,7 @@ export const ExtrasSection: React.FC<ExtrasSectionProps> = ({
 
   return (
     <div id="sec-extras" className="scroll-mt-20 space-y-8">
-      {/* Cartas Abra Quando... (CARTA_01 a CARTA_08) */}
+      {/* Cartas Abra Quando... (CARTA_01 a CARTA_09) */}
       <section aria-labelledby="heading-cartas" className="bia-card rounded-3xl p-5 sm:p-9 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-fuchsia-200/15">
           <div>
@@ -285,7 +285,7 @@ export const ExtrasSection: React.FC<ExtrasSectionProps> = ({
             </p>
           </div>
           <span className="px-3 py-1.5 rounded-xl bg-[#111530] border border-fuchsia-300/25 font-mono text-xs text-fuchsia-200 tabular-nums">
-            {Object.keys(openedCartas).length}/8 abertas hoje
+            {Object.keys(openedCartas).length}/{CARTAS_ABRA_QUANDO.length} abertas hoje
           </span>
         </div>
 

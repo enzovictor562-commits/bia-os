@@ -754,6 +754,7 @@ export default function App() {
                       onSeek={handleSeekMusic}
                       onChangeVolume={handleChangeMusicVolume}
                       onToggleSound={() => setSoundEnabled((s) => !s)}
+                      onSendMessage={handleSendMessage}
                     />
                   )}
 

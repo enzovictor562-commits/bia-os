@@ -323,11 +323,11 @@ export const CARTAS_ABRA_QUANDO: CartaItem[] = [
   },
   {
     codigo: 'CARTA_07',
-    titulo: 'Abra antes de dormir para descansar em paz',
-    contexto: 'Noite serena',
+    titulo: 'Quando você pensar em sumir',
+    contexto: 'Presença e abrigo',
     conteudo:
-      'Meu bem,\n\nO dia chegou ao fim e agora tudo o que ficou pendente pode esperar pelo amanhecer. Deixa os celulares, as preocupações e qualquer pressa do lado de fora do teu descanso, ajeita o travesseiro e permite que o teu corpo e a tua mente desliguem em paz.\n\nQuero que você feche os olhos sabendo que é muito amada, muito cuidada e muito importante na minha vida. Que os teus pensamentos antes do sono sejam doces, leves e tranquilos.\n\nDorme com o coração em sossego, Beatriz. Amanhã quando você acordar, eu continuo aqui, escolhendo você e torcendo por mais um dia lindo ao teu lado.',
-    assinatura: 'Com todo o meu amor, Enzo',
+      'Bia,\n\nse um dia você sentir vontade de sumir, de apagar tudo, de fechar as portas e ficar em silêncio, eu não vou correr atrás de você como quem cobra explicação. Eu vou ficar aqui. Do lado de fora, com paciência, com a porta encostada e a luz acesa.\n\nVocê não precisa desaparecer pra ser cuidada. Não precisa resolver tudo antes de falar comigo, nem voltar quando já estiver tudo bem. Pode voltar do jeito que estiver.\n\nSe o mundo ficar alto demais, você pode desligar. Só não desliga de mim sem me deixar ficar por perto. Eu não vou embora no primeiro silêncio, nem no segundo, nem no décimo. Eu sei que você volta. E se não voltar naquele dia, eu continuo aqui no outro.\n\nNão tem nada em você que me faça desistir. Nem o cansaço, nem a raiva, nem os dias em que você não consegue ser gentil com você mesma. Eu fico.\n\nQuando você pensar em sumir, lembra disso: tem alguém que prefere mil vezes te ver cansada, calada, difícil, do que não te ver. Você é o meu lugar. E lugares a gente não abandona.',
+    assinatura: '— Enzo',
   },
   {
     codigo: 'CARTA_08',
@@ -335,6 +335,14 @@ export const CARTAS_ABRA_QUANDO: CartaItem[] = [
     contexto: 'Origem e amanhã',
     conteudo:
       'Beatriz,\n\nDe vez em quando eu paro para lembrar de como tudo começou entre nós: das primeiras conversas que a gente não queria encerrar, do frio bom na barriga antes de te encontrar e da certeza silenciosa que foi crescendo sem fazer alarde.\n\nO mais bonito de tudo é perceber que o tempo passou e eu continuo descobrindo novos motivos para te admirar e te querer perto. Cada fase nossa tem seu charme, suas risadas e suas marcas que ninguém apaga.\n\nE quando olho para frente, fico animado com tudo o que ainda vamos viver: as conversas sem pressa, os planos simples realizados e os dias comuns transformados em casa. O nosso melhor capítulo ainda está sendo escrito.',
+    assinatura: 'Com todo o meu amor, Enzo',
+  },
+  {
+    codigo: 'CARTA_09',
+    titulo: 'Abra antes de dormir para descansar em paz',
+    contexto: 'Noite serena',
+    conteudo:
+      'Meu bem,\n\nO dia chegou ao fim e agora tudo o que ficou pendente pode esperar pelo amanhecer. Deixa os celulares, as preocupações e qualquer pressa do lado de fora do teu descanso, ajeita o travesseiro e permite que o teu corpo e a tua mente desliguem em paz.\n\nQuero que você feche os olhos sabendo que é muito amada, muito cuidada e muito importante na minha vida. Que os teus pensamentos antes do sono sejam doces, leves e tranquilos.\n\nDorme com o coração em sossego, Beatriz. Amanhã quando você acordar, eu continuo aqui, escolhendo você e torcendo por mais um dia lindo ao teu lado.',
     assinatura: 'Com todo o meu amor, Enzo',
   },
 ];

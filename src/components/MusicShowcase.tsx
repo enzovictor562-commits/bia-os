@@ -1,8 +1,19 @@
-import React from 'react';
-import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, Heart } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+  Heart,
+  Send,
+  Check,
+} from 'lucide-react';
 import { PLAYLIST_TRILHA } from '../data/playlist';
 import { formatAudioTime } from '../utils/visualizerMath';
 import { playTactileSfx } from '../utils/soundEffects';
+import { formatMusicRequestMessage, validateSongRequestInput } from '../utils/musicRequest';
 
 interface MusicShowcaseProps {
   currentTrackIndex: number;
@@ -19,6 +30,7 @@ interface MusicShowcaseProps {
   onSeek: (timeSec: number) => void;
   onChangeVolume: (vol: number) => void;
   onToggleSound: () => void;
+  onSendMessage?: (titulo: string, mensagem: string) => Promise<boolean>;
 }
 
 const EqualizerBars: React.FC<{ playing: boolean }> = ({ playing }) => (
@@ -60,10 +72,36 @@ export const MusicShowcase: React.FC<MusicShowcaseProps> = ({
   onSeek,
   onChangeVolume,
   onToggleSound,
+  onSendMessage,
 }) => {
+  const [songRequest, setSongRequest] = useState('');
+  const [songError, setSongError] = useState<string | null>(null);
+  const [sendingRequest, setSendingRequest] = useState(false);
+  const [requestSavedNotice, setRequestSavedNotice] = useState<string | null>(null);
+
   const activeTrack = PLAYLIST_TRILHA[currentTrackIndex] ?? PLAYLIST_TRILHA[0];
   const progressPercent =
     duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
+
+  const handleSubmitSongRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const check = validateSongRequestInput(songRequest);
+    if (!check.valid) {
+      setSongError(check.error);
+      setRequestSavedNotice(null);
+      return;
+    }
+    if (!onSendMessage) return;
+    setSongError(null);
+    setSendingRequest(true);
+    const formatted = formatMusicRequestMessage(check.cleaned);
+    const ok = await onSendMessage('Pedido de música', formatted);
+    setSendingRequest(false);
+    if (ok) {
+      setSongRequest('');
+      setRequestSavedNotice('Pedido salvo!');
+    }
+  };
 
   return (
     <section
@@ -281,7 +319,7 @@ export const MusicShowcase: React.FC<MusicShowcaseProps> = ({
                 }`}
               >
                 <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2 text-[11px] text-amber-200/85">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-amber-200/85">
                     <span className="font-mono">{track.faixaLabel}</span>
                     <span aria-hidden="true">·</span>
                     <span>{track.artista}</span>
@@ -303,6 +341,67 @@ export const MusicShowcase: React.FC<MusicShowcaseProps> = ({
           })}
         </div>
       </div>
+
+      {/* Discreet Song Request Block saving directly into MensagensBeatriz */}
+      {onSendMessage && (
+        <div className="pt-5 border-t border-amber-200/12 space-y-3">
+          <div className="space-y-1">
+            <h3 className="font-editorial text-lg sm:text-xl font-semibold text-amber-50">
+              Pedir uma música
+            </h3>
+            <p className="text-xs text-indigo-200/75">
+              Sugira o nome da música (e o cantor, se quiser) para entrar na nossa vitrola.
+            </p>
+          </div>
+
+          <form
+            onSubmit={handleSubmitSongRequest}
+            noValidate
+            className="flex flex-col sm:flex-row sm:items-center gap-2.5"
+          >
+            <label htmlFor="music-request-input" className="sr-only">
+              Nome da música e cantor
+            </label>
+            <input
+              id="music-request-input"
+              type="text"
+              value={songRequest}
+              onChange={(e) => {
+                setSongRequest(e.target.value);
+                if (songError) setSongError(null);
+                if (requestSavedNotice) setRequestSavedNotice(null);
+              }}
+              placeholder="Ex.: Aliança — Tribalistas"
+              className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-[#13162a] border border-amber-200/18 text-sm text-white placeholder:text-indigo-200/45 focus:outline-none focus:border-amber-200/55"
+            />
+            <button
+              type="submit"
+              disabled={sendingRequest}
+              className="bia-btn-secondary min-h-[46px] px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-amber-100 inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55 shrink-0 whitespace-nowrap"
+            >
+              <Send className="w-3.5 h-3.5 text-amber-200 shrink-0" aria-hidden="true" />
+              <span>{sendingRequest ? 'Enviando...' : 'Enviar pedido'}</span>
+            </button>
+          </form>
+
+          {songError && (
+            <p role="alert" className="text-xs text-rose-300">
+              {songError}
+            </p>
+          )}
+
+          {requestSavedNotice && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="inline-flex items-center gap-1.5 text-xs text-amber-200/95"
+            >
+              <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{requestSavedNotice}</span>
+            </p>
+          )}
+        </div>
+      )}
     </section>
   );
 };

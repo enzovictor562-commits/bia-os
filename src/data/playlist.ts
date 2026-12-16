@@ -13,7 +13,7 @@ export interface MusicTrackItem {
 
 /**
  * PLAYLIST OFICIAL DO BIAOS v3.0
- * Inclui todas as faixas anteriores + as duas faixas do Raça Negra.
+ * Inclui todas as faixas anteriores + Raça Negra + Lisboa (ANAVITÓRIA e Lenine).
  */
 export const PLAYLIST_TRILHA: MusicTrackItem[] = [
   {
@@ -67,6 +67,15 @@ export const PLAYLIST_TRILHA: MusicTrackItem[] = [
     src: '/audio/me-leva-junto-com-voce.mp3',
     dedicatoria:
       'Porque em qualquer caminho, qualquer plano e qualquer dia da semana, é ao teu lado que eu quero estar.',
+  },
+  {
+    id: 'lisboa',
+    faixaLabel: 'Faixa 07 · Especial',
+    titulo: 'Lisboa',
+    artista: 'ANAVITÓRIA e Lenine',
+    src: '/assets/aistudio/lisboa.mp3',
+    dedicatoria:
+      'Porque até quando o mundo parece distante, existe uma calma que só mora no teu abraço.',
   },
 ];
 
