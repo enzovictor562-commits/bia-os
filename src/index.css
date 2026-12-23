@@ -412,6 +412,358 @@
   transform: translate3d(0, 0, 16px) scale(1);
 }
 
+/* ==========================================================================
+ * SHARED ACCENTS, DEPTH 3D & NEW BLOCK SURFACES (Both Default & Christmas)
+ * ========================================================================== */
+
+.bia-accent-text {
+  color: #f3d29b;
+}
+
+.bia-depth-surface {
+  --tilt-rx: 0deg;
+  --tilt-ry: 0deg;
+  --mx: 50%;
+  --my: 15%;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: perspective(1200px) rotateX(var(--tilt-rx)) rotateY(var(--tilt-ry));
+  transition:
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 360ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.bia-depth-surface[data-tilting="true"] {
+  transition-duration: 140ms, 280ms, 320ms;
+}
+
+.bia-depth-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--mx) var(--my),
+    rgba(240, 200, 134, 0.085),
+    transparent 62%
+  );
+  transition: opacity 320ms ease;
+  z-index: 0;
+}
+
+.bia-depth-surface[data-tilting="true"] .bia-depth-sheen {
+  opacity: 1;
+}
+
+.bia-depth-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.bia-plaque-3d {
+  box-shadow:
+    0 1px 0 0 rgba(255, 246, 224, 0.12) inset,
+    0 -1px 0 0 rgba(0, 0, 0, 0.45) inset,
+    0 28px 60px -28px rgba(0, 0, 0, 0.96);
+}
+
+.bia-note-slip {
+  background:
+    radial-gradient(90% 60% at 100% 0%, rgba(235, 198, 134, 0.045), transparent 60%),
+    linear-gradient(170deg, rgba(24, 24, 42, 0.88) 0%, rgba(14, 15, 28, 0.94) 100%);
+  box-shadow:
+    0 1px 0 0 rgba(255, 248, 232, 0.06) inset,
+    0 14px 32px -22px rgba(0, 0, 0, 0.92);
+  transition:
+    transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 260ms ease;
+}
+
+.bia-note-slip:hover {
+  transform: translateY(-2px);
+  border-color: rgba(235, 198, 134, 0.28);
+}
+
+/* Tree stage & physical tactile ornament spheres */
+.bia-tree-stage {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(229, 169, 86, 0.09) 0%, transparent 56%),
+    radial-gradient(circle at 50% 92%, rgba(0, 0, 0, 0.72) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(16, 16, 28, 0.92) 0%, rgba(10, 10, 18, 0.97) 100%);
+  box-shadow:
+    0 1px 0 0 rgba(255, 244, 222, 0.06) inset,
+    0 24px 48px -24px rgba(0, 0, 0, 0.92);
+}
+
+@keyframes biaOrnamentBreathe {
+  0%, 100% {
+    filter: brightness(0.92);
+  }
+  50% {
+    filter: brightness(1.16);
+  }
+}
+
+.bia-ornament-btn {
+  --orn-core: #8f6b36;
+  --orn-lit: #f7c979;
+  --orn-glow: rgba(242, 183, 88, 0.72);
+  background: radial-gradient(circle at 32% 30%, #f5e2ba 0%, var(--orn-core) 52%, #241914 100%);
+  border: 1px solid rgba(255, 238, 198, 0.42);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.65),
+    0 0 12px -4px rgba(235, 180, 92, 0.28);
+  transition:
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 340ms ease,
+    border-color 280ms ease,
+    filter 280ms ease;
+}
+
+.bia-ornament-btn[data-tone="gold"] {
+  --orn-core: #a88342;
+  --orn-lit: #fce6ad;
+  --orn-glow: rgba(250, 218, 142, 0.78);
+}
+
+.bia-ornament-btn[data-tone="wine"] {
+  --orn-core: #6e2231;
+  --orn-lit: #e06a7c;
+  --orn-glow: rgba(212, 88, 108, 0.72);
+}
+
+.bia-ornament-btn[data-lit="true"] {
+  background: radial-gradient(circle at 34% 28%, #fffdf6 0%, var(--orn-lit) 44%, var(--orn-core) 100%);
+  border-color: rgba(255, 248, 224, 0.85);
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.6),
+    0 0 22px 1px var(--orn-glow),
+    0 0 42px -4px var(--orn-glow);
+  animation: biaOrnamentBreathe 4.2s ease-in-out var(--orn-delay, 0s) infinite;
+}
+
+.bia-ornament-btn[data-paused="true"] {
+  animation: none !important;
+}
+
+.bia-ornament-btn:hover,
+.bia-ornament-selected {
+  transform: translate(-50%, -50%) scale(1.22);
+  border-color: #fff6dc;
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.7),
+    0 0 26px 2px var(--orn-glow);
+}
+
+.bia-ornament-thread {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 1px;
+  height: 9px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, transparent, rgba(235, 198, 134, 0.55));
+  pointer-events: none;
+}
+
+.bia-ornament-cap {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 6px;
+  height: 4px;
+  transform: translateX(-50%);
+  border-radius: 1px 1px 0 0;
+  background: linear-gradient(90deg, #8b6a3a, #e8c785, #8b6a3a);
+  pointer-events: none;
+}
+
+.bia-ornament-gloss {
+  position: absolute;
+  top: 22%;
+  left: 24%;
+  width: 28%;
+  height: 22%;
+  border-radius: 9999px;
+  background: rgba(255, 255, 248, 0.68);
+  transform: rotate(-28deg);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+ * NOITE DE NATAL ÍNTIMA — Automatically active Dec 1..25, reverts Dec 26
+ * ========================================================================== */
+
+@keyframes biaBulbGlow {
+  0%, 100% {
+    opacity: 0.62;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.bia-garland-bulb {
+  animation: biaBulbGlow var(--bulb-dur, 5s) ease-in-out var(--bulb-delay, 0s) infinite;
+}
+
+[data-paused="true"] .bia-garland-bulb,
+[data-paused="true"] .bia-xmas-mote {
+  animation: none !important;
+  opacity: 0.75;
+}
+
+@keyframes biaMoteDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.14;
+  }
+  50% {
+    transform: translate3d(10px, -18px, 0);
+    opacity: 0.34;
+  }
+}
+
+.bia-xmas-mote {
+  background: radial-gradient(circle, rgba(248, 214, 146, 0.9) 0%, rgba(218, 160, 74, 0.35) 55%, transparent 100%);
+  animation: biaMoteDrift var(--mote-dur, 18s) ease-in-out var(--mote-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+[data-theme="christmas"] body,
+[data-theme="christmas"] .bia-page-shell {
+  background-color: #09090d;
+}
+
+[data-theme="christmas"] .bia-terminal-grid {
+  background-color: #09090d;
+  background-image:
+    radial-gradient(ellipse 78% 52% at 16% -6%, rgba(202, 142, 68, 0.11), transparent 64%),
+    radial-gradient(ellipse 68% 46% at 86% 2%, rgba(125, 35, 52, 0.16), transparent 62%),
+    radial-gradient(ellipse 60% 42% at 78% 54%, rgba(168, 122, 62, 0.065), transparent 65%),
+    radial-gradient(ellipse 72% 46% at 22% 96%, rgba(92, 24, 38, 0.13), transparent 64%),
+    linear-gradient(to right, rgba(228, 198, 144, 0.022) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(228, 198, 144, 0.022) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    46px 46px,
+    46px 46px;
+}
+
+[data-theme="christmas"] .bia-header-bar {
+  background-color: rgba(11, 10, 14, 0.96);
+  border-color: rgba(218, 178, 114, 0.2);
+}
+
+[data-theme="christmas"] .bia-mobile-nav {
+  background-color: rgba(13, 12, 17, 0.96);
+  border-color: rgba(218, 178, 114, 0.18);
+}
+
+[data-theme="christmas"] .bia-card {
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(218, 168, 92, 0.065), transparent 54%),
+    radial-gradient(95% 65% at 100% 0%, rgba(125, 35, 52, 0.10), transparent 52%),
+    linear-gradient(168deg, rgba(22, 19, 24, 0.96) 0%, rgba(14, 13, 18, 0.98) 58%, rgba(18, 14, 18, 0.98) 100%);
+  border-color: rgba(218, 178, 114, 0.18);
+  box-shadow:
+    0 1px 0 0 rgba(255, 240, 208, 0.08) inset,
+    0 26px 58px -28px rgba(0, 0, 0, 0.96),
+    0 8px 34px -26px rgba(184, 126, 54, 0.22);
+}
+
+[data-theme="christmas"] .bia-card::before {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(218, 178, 114, 0.34) 30%,
+    rgba(245, 214, 152, 0.38) 50%,
+    rgba(148, 46, 66, 0.32) 72%,
+    transparent 100%
+  );
+}
+
+[data-theme="christmas"] .bia-surface-inner {
+  background: linear-gradient(168deg, rgba(19, 17, 22, 0.92) 0%, rgba(11, 10, 14, 0.96) 100%);
+  border-color: rgba(218, 178, 114, 0.14);
+}
+
+[data-theme="christmas"] .bia-note-slip {
+  background:
+    radial-gradient(90% 60% at 100% 0%, rgba(218, 168, 92, 0.055), transparent 60%),
+    linear-gradient(170deg, rgba(22, 18, 22, 0.92) 0%, rgba(13, 12, 16, 0.96) 100%);
+  border-color: rgba(218, 178, 114, 0.15);
+}
+
+[data-theme="christmas"] .bia-tree-stage {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(229, 169, 86, 0.11) 0%, transparent 56%),
+    radial-gradient(circle at 50% 92%, rgba(125, 35, 52, 0.14) 0%, transparent 62%),
+    linear-gradient(180deg, rgba(16, 13, 17, 0.94) 0%, rgba(9, 8, 12, 0.98) 100%);
+  border-color: rgba(218, 178, 114, 0.2);
+}
+
+[data-theme="christmas"] .bia-gradient-title {
+  background: linear-gradient(122deg, #fffaf0 14%, #f2d59a 54%, #dfa5a0 94%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-theme="christmas"] .bia-btn-primary {
+  background: linear-gradient(135deg, #7d2334 0%, #9b3342 52%, #b57b36 100%);
+  border-color: rgba(245, 214, 152, 0.28);
+  box-shadow:
+    0 1px 0 0 rgba(255, 244, 220, 0.22) inset,
+    0 12px 24px -12px rgba(125, 35, 52, 0.55);
+}
+
+[data-theme="christmas"] .bia-btn-primary:hover:not(:disabled) {
+  box-shadow:
+    0 1px 0 0 rgba(255, 244, 220, 0.28) inset,
+    0 14px 28px -10px rgba(181, 123, 54, 0.45);
+}
+
+[data-theme="christmas"] .bia-btn-secondary {
+  background: linear-gradient(180deg, rgba(28, 24, 28, 0.92) 0%, rgba(18, 16, 20, 0.96) 100%);
+  border-color: rgba(218, 178, 114, 0.20);
+}
+
+[data-theme="christmas"] .bia-btn-secondary:hover:not(:disabled) {
+  border-color: rgba(235, 198, 134, 0.45);
+}
+
+[data-theme="christmas"] .bia-btn-amber {
+  background: linear-gradient(135deg, #a8722c 0%, #8f3138 56%, #661d2c 100%);
+  border-color: rgba(245, 214, 152, 0.34);
+  box-shadow:
+    0 1px 0 0 rgba(255, 246, 224, 0.24) inset,
+    0 12px 26px -12px rgba(196, 138, 56, 0.44);
+}
+
+[data-theme="christmas"] .bia-footer-bar {
+  background-color: rgba(9, 8, 12, 0.92);
+  border-color: rgba(218, 178, 114, 0.16);
+}
+
+[data-theme="christmas"] .bia-nav-active {
+  background: linear-gradient(135deg, rgba(125, 35, 52, 0.55) 0%, rgba(181, 123, 54, 0.35) 100%);
+  border-color: rgba(235, 198, 134, 0.45);
+  color: #fff8ea;
+}
+
+[data-theme="christmas"] .bia-toast {
+  background-color: rgba(20, 15, 18, 0.96);
+  border-color: rgba(235, 198, 134, 0.38);
+  color: #faecd0;
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.72), 0 0 22px -12px rgba(212, 158, 76, 0.45);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -428,10 +780,18 @@
   .bia-book-interior,
   .bia-ambient-drift,
   .bia-ambient-drift-reverse,
+  .bia-depth-surface,
+  .bia-ornament-btn,
+  .bia-garland-bulb,
+  .bia-xmas-mote,
+  .bia-note-slip,
   button,
   a,
   * {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+  .bia-depth-surface {
+    transform: none !important;
   }
 }

@@ -119,7 +119,7 @@ export async function fetchPromessas(): Promise<ServiceResult<PromessaDeMeuAmorR
       .from('PromessasDeMeuAmor')
       .select('*')
       .order('id', { ascending: false })
-      .limit(50);
+      .limit(100);
 
     if (error) {
       return { data: null, error: error.message };
@@ -171,7 +171,7 @@ export async function fetchMensagensBeatriz(): Promise<ServiceResult<MensagemBea
       .from('MensagensBeatriz')
       .select('*')
       .order('id', { ascending: false })
-      .limit(30);
+      .limit(100);
 
     if (error) {
       return { data: null, error: error.message };
@@ -375,3 +375,155 @@ export function subscribeDictionaryEntries(
   }
 }
 
+/* ==========================================================================
+ * NOVOS BLOCOS — Árvore de Recados + operações em Promessas/Mensagens
+ * ========================================================================== */
+
+export interface RecadoArvoreRow {
+  id: number | string;
+  texto: string;
+  autor: string;
+  ornamento_idx?: number | null;
+  lido?: boolean | null;
+  created_at?: string | null;
+}
+
+export async function fetchRecadosArvore(): Promise<ServiceResult<RecadoArvoreRow[]>> {
+  try {
+    const orderedRes = await supabase
+      .from('recados_arvore')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(60);
+
+    if (!orderedRes.error) {
+      return { data: (orderedRes.data ?? []) as RecadoArvoreRow[], error: null };
+    }
+
+    const msg = orderedRes.error.message ?? '';
+    const isMissingColumn = orderedRes.error.code === '42703' || /created_at/i.test(msg);
+    if (!isMissingColumn) {
+      return { data: null, error: msg };
+    }
+
+    const fallbackRes = await supabase.from('recados_arvore').select('*').limit(60);
+    if (fallbackRes.error) {
+      return { data: null, error: fallbackRes.error.message };
+    }
+    return { data: (fallbackRes.data ?? []) as RecadoArvoreRow[], error: null };
+  } catch (err) {
+    return {
+      data: null,
+      error: err instanceof Error ? err.message : 'Falha ao carregar os recados da árvore',
+    };
+  }
+}
+
+export async function createRecadoArvore(
+  texto: string,
+  autor: 'Bia' | 'Enzo',
+  ornamentoIdx: number
+): Promise<ServiceResult<RecadoArvoreRow>> {
+  try {
+    const { data, error } = await supabase
+      .from('recados_arvore')
+      .insert([
+        {
+          texto: texto.trim(),
+          autor,
+          ornamento_idx: ornamentoIdx,
+          lido: false,
+        },
+      ])
+      .select()
+      .single();
+
+    if (error) {
+      return { data: null, error: error.message };
+    }
+    return { data: data as RecadoArvoreRow, error: null };
+  } catch (err) {
+    return {
+      data: null,
+      error: err instanceof Error ? err.message : 'Falha ao pendurar recado na árvore',
+    };
+  }
+}
+
+export async function markRecadoArvoreLido(
+  id: number | string,
+  lido = true
+): Promise<ServiceResult<RecadoArvoreRow>> {
+  try {
+    const { data, error } = await supabase
+      .from('recados_arvore')
+      .update({ lido })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) {
+      return { data: null, error: error.message };
+    }
+    return { data: data as RecadoArvoreRow, error: null };
+  } catch (err) {
+    return {
+      data: null,
+      error: err instanceof Error ? err.message : 'Falha ao atualizar leitura do recado',
+    };
+  }
+}
+
+export async function updateMensagemBeatriz(
+  id: number | string,
+  patch: { titulo_ou_contexto?: string; mensagem?: string }
+): Promise<ServiceResult<MensagemBeatrizRow>> {
+  try {
+    const { data, error } = await supabase
+      .from('MensagensBeatriz')
+      .update(patch)
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) {
+      return { data: null, error: error.message };
+    }
+    return { data: data as MensagemBeatrizRow, error: null };
+  } catch (err) {
+    return {
+      data: null,
+      error: err instanceof Error ? err.message : 'Falha ao atualizar mensagem',
+    };
+  }
+}
+
+export async function deleteMensagemBeatriz(id: number | string): Promise<ServiceResult<boolean>> {
+  try {
+    const { error } = await supabase.from('MensagensBeatriz').delete().eq('id', id);
+    if (error) {
+      return { data: null, error: error.message };
+    }
+    return { data: true, error: null };
+  } catch (err) {
+    return {
+      data: null,
+      error: err instanceof Error ? err.message : 'Falha ao remover mensagem',
+    };
+  }
+}
+
+export async function deletePromessa(id: number | string): Promise<ServiceResult<boolean>> {
+  try {
+    const { error } = await supabase.from('PromessasDeMeuAmor').delete().eq('id', id);
+    if (error) {
+      return { data: null, error: error.message };
+    }
+    return { data: true, error: null };
+  } catch (err) {
+    return {
+      data: null,
+      error: err instanceof Error ? err.message : 'Falha ao remover promessa',
+    };
+  }
+}

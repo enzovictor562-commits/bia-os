@@ -16,24 +16,35 @@ import { NossoDialetoBook } from './components/NossoDialetoBook';
 import { NossosMomentosSection } from './components/NossosMomentosSection';
 import { StoryAndPlans } from './components/StoryAndPlans';
 import { ExtrasSection } from './components/ExtrasSection';
+import { ChristmasAtmosphere } from './components/ChristmasAtmosphere';
+import { ArvoreDeRecados } from './components/ArvoreDeRecados';
+import { RoteiroProximaIda } from './components/RoteiroProximaIda';
+import { CadernoCoisasBoas } from './components/CadernoCoisasBoas';
+import { Cronometro2035 } from './components/Cronometro2035';
 import { PLAYLIST_TRILHA } from './data/playlist';
 import {
   createDictionaryEntry,
   createMensagemBeatriz,
   createPromessa,
+  createRecadoArvore,
+  deleteMensagemBeatriz,
   fetchAcoesBeatriz,
   fetchDictionaryEntries,
   fetchMensagensBeatriz,
   fetchOfensivaFoguinho,
   fetchPromessas,
+  fetchRecadosArvore,
   logAcaoBeatriz,
+  markRecadoArvoreLido,
   subscribeDictionaryEntries,
+  updateMensagemBeatriz,
   upsertOfensivaFoguinho,
   type AcaoBeatrizRow,
   type DictionaryEntryRow,
   type MensagemBeatrizRow,
   type OfensivaFoguinhoRow,
   type PromessaDeMeuAmorRow,
+  type RecadoArvoreRow,
 } from './services/supabaseClient';
 import {
   INITIAL_OFENSIVA_DAYS,
@@ -43,6 +54,29 @@ import {
 import { validateBeatrizAccess } from './utils/authValidation';
 import { mergeDialectEntries, type DialectAuthor } from './utils/dialectHelpers';
 import { initMobileSfxUnlock, playTactileSfx } from './utils/soundEffects';
+import {
+  getNextThemeOverride,
+  getThemeOverrideLabel,
+  msUntilNextLocalMidnight,
+  resolveThemeMode,
+  type ThemeOverrideMode,
+} from './utils/seasonalTheme';
+import {
+  STARTER_ARVORE_RECADOS,
+  formatCoisaBoaMensagemTitle,
+  formatRoteiroMensagemBody,
+  formatRoteiroMensagemTitle,
+  isCoisaBoaMensagem,
+  isCoisaBoaPromessa,
+  isRoteiroMensagem,
+  parseCoisaBoaFromMensagem,
+  parseRoteiroFromMensagem,
+  type CoisaBoaRecord,
+  type RecadoArvoreRecord,
+  type RecadoAutor,
+  type RoteiroCategoria,
+  type RoteiroItemRecord,
+} from './utils/newBlocksHelpers';
 
 export default function App() {
   // Memory-only auth state: NEVER stored in localStorage, sessionStorage, or cookies
@@ -54,6 +88,14 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<NavSectionId>('todos');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [compactMode, setCompactMode] = useState(false);
+
+  // Seasonal Christmas theme (strictly 'auto' by default — turns off automatically Dec 26)
+  const [themeOverride, setThemeOverride] = useState<ThemeOverrideMode>('auto');
+  const [lightsPaused, setLightsPaused] = useState(false);
+  const [localCalendarTick, setLocalCalendarTick] = useState(0);
+  const resolvedTheme = resolveThemeMode(new Date(), themeOverride);
+  // Keep dependency explicit so midnight re-renders recalculate seasonal theme cleanly
+  void localCalendarTick;
 
   // Single persistent <audio> element so only one track ever plays at a time
   const bgAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -98,6 +140,20 @@ export default function App() {
   const [loadingDialect, setLoadingDialect] = useState(false);
   const [errorDialect, setErrorDialect] = useState<string | null>(null);
 
+  // New blocks state (Árvore de Recados, Roteiro da Próxima Ida, Caderno de Coisas Boas)
+  const [recadosArvore, setRecadosArvore] = useState<RecadoArvoreRecord[]>(STARTER_ARVORE_RECADOS);
+  const [usingStarterRecados, setUsingStarterRecados] = useState(true);
+  const [loadingRecados, setLoadingRecados] = useState(false);
+  const [errorRecados, setErrorRecados] = useState<string | null>(null);
+
+  const [roteiroItens, setRoteiroItens] = useState<RoteiroItemRecord[]>([]);
+  const [loadingRoteiro, setLoadingRoteiro] = useState(false);
+  const [errorRoteiro, setErrorRoteiro] = useState<string | null>(null);
+
+  const [coisasBoas, setCoisasBoas] = useState<CoisaBoaRecord[]>([]);
+  const [loadingCoisasBoas, setLoadingCoisasBoas] = useState(false);
+  const [errorCoisasBoas, setErrorCoisasBoas] = useState<string | null>(null);
+
   const [toastNotice, setToastNotice] = useState<string | null>(null);
 
   // Unused reads reserved for state consistency
@@ -108,6 +164,25 @@ export default function App() {
   // Bind mobile Web Audio unlock on first touch/pointer gesture
   useEffect(() => {
     return initMobileSfxUnlock();
+  }, []);
+
+  // Apply data-theme attribute globally so all sections honor automatic Dec 26 reversion
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', resolvedTheme);
+  }, [resolvedTheme]);
+
+  // Schedule automatic check right after local midnight (so Dec 25 -> Dec 26 reverts live)
+  useEffect(() => {
+    let timerId: number;
+    const schedule = () => {
+      const waitMs = msUntilNextLocalMidnight(new Date());
+      timerId = window.setTimeout(() => {
+        setLocalCalendarTick((n) => n + 1);
+        schedule();
+      }, waitMs);
+    };
+    schedule();
+    return () => window.clearTimeout(timerId);
   }, []);
 
   // Subscribe to realtime dictionary_entries inserts while authenticated
@@ -227,6 +302,72 @@ export default function App() {
     setLoadingDialect(false);
   }, []);
 
+  const loadRecadosData = useCallback(async () => {
+    setLoadingRecados(true);
+    const res = await fetchRecadosArvore();
+    if (!res.error && res.data) {
+      if (res.data.length > 0) {
+        setRecadosArvore(res.data as RecadoArvoreRecord[]);
+        setUsingStarterRecados(false);
+      } else {
+        setRecadosArvore(STARTER_ARVORE_RECADOS);
+        setUsingStarterRecados(true);
+      }
+      setErrorRecados(null);
+    } else if (res.error) {
+      setErrorRecados(res.error);
+      setRecadosArvore((prev) => (prev.length > 0 ? prev : STARTER_ARVORE_RECADOS));
+      setUsingStarterRecados(true);
+    }
+    setLoadingRecados(false);
+  }, []);
+
+  const loadRoteiroData = useCallback(async () => {
+    setLoadingRoteiro(true);
+    setLoadingMensagens(true);
+    const res = await fetchMensagensBeatriz();
+    if (!res.error && res.data) {
+      setMensagens(res.data);
+      const parsedRoteiro = res.data
+        .map((row) => parseRoteiroFromMensagem(row))
+        .filter((item): item is RoteiroItemRecord => item !== null);
+      const parsedCoisas = res.data
+        .map((row) => parseCoisaBoaFromMensagem(row))
+        .filter((item): item is CoisaBoaRecord => item !== null);
+      setRoteiroItens(parsedRoteiro);
+      setCoisasBoas(parsedCoisas);
+      setErrorRoteiro(null);
+      setErrorCoisasBoas(null);
+    } else if (res.error) {
+      setErrorRoteiro(res.error);
+    }
+    setLoadingMensagens(false);
+    setLoadingRoteiro(false);
+  }, []);
+
+  const loadCoisasBoasData = useCallback(async () => {
+    setLoadingCoisasBoas(true);
+    setLoadingMensagens(true);
+    const res = await fetchMensagensBeatriz();
+    if (!res.error && res.data) {
+      setMensagens(res.data);
+      const parsedCoisas = res.data
+        .map((row) => parseCoisaBoaFromMensagem(row))
+        .filter((item): item is CoisaBoaRecord => item !== null);
+      const parsedRoteiro = res.data
+        .map((row) => parseRoteiroFromMensagem(row))
+        .filter((item): item is RoteiroItemRecord => item !== null);
+      setCoisasBoas(parsedCoisas);
+      setRoteiroItens(parsedRoteiro);
+      setErrorCoisasBoas(null);
+      setErrorRoteiro(null);
+    } else if (res.error) {
+      setErrorCoisasBoas(res.error);
+    }
+    setLoadingMensagens(false);
+    setLoadingCoisasBoas(false);
+  }, []);
+
   const loadAllSupabaseData = useCallback(async () => {
     setIsSyncing(true);
     setLoadingAcoes(true);
@@ -234,13 +375,24 @@ export default function App() {
     setLoadingMensagens(true);
     setLoadingOfensiva(true);
     setLoadingDialect(true);
+    setLoadingRecados(true);
+    setLoadingRoteiro(true);
+    setLoadingCoisasBoas(true);
 
-    const [acoesRes, promessasRes, mensagensRes, ofensivaRes, dialectRes] = await Promise.all([
+    const [
+      acoesRes,
+      promessasRes,
+      mensagensRes,
+      ofensivaRes,
+      dialectRes,
+      recadosRes,
+    ] = await Promise.all([
       fetchAcoesBeatriz(20),
       fetchPromessas(),
       fetchMensagensBeatriz(),
       fetchOfensivaFoguinho(),
       fetchDictionaryEntries(),
+      fetchRecadosArvore(),
     ]);
 
     let anyError = false;
@@ -261,7 +413,19 @@ export default function App() {
 
     if (!mensagensRes.error && mensagensRes.data) {
       setMensagens(mensagensRes.data);
+      const parsedRoteiro = mensagensRes.data
+        .map((row) => parseRoteiroFromMensagem(row))
+        .filter((item): item is RoteiroItemRecord => item !== null);
+      const parsedCoisas = mensagensRes.data
+        .map((row) => parseCoisaBoaFromMensagem(row))
+        .filter((item): item is CoisaBoaRecord => item !== null);
+      setRoteiroItens(parsedRoteiro);
+      setCoisasBoas(parsedCoisas);
+      setErrorRoteiro(null);
+      setErrorCoisasBoas(null);
     } else if (mensagensRes.error) {
+      setErrorRoteiro(mensagensRes.error);
+      setErrorCoisasBoas(mensagensRes.error);
       anyError = true;
     }
 
@@ -318,12 +482,29 @@ export default function App() {
       setErrorDialect(dialectRes.error);
     }
 
+    if (!recadosRes.error && recadosRes.data) {
+      if (recadosRes.data.length > 0) {
+        setRecadosArvore(recadosRes.data as RecadoArvoreRecord[]);
+        setUsingStarterRecados(false);
+      } else {
+        setRecadosArvore(STARTER_ARVORE_RECADOS);
+        setUsingStarterRecados(true);
+      }
+      setErrorRecados(null);
+    } else if (recadosRes.error) {
+      setErrorRecados(recadosRes.error);
+      setUsingStarterRecados(true);
+    }
+
     setSyncOk(!anyError);
     setLoadingAcoes(false);
     setLoadingPromessas(false);
     setLoadingMensagens(false);
     setLoadingOfensiva(false);
     setLoadingDialect(false);
+    setLoadingRecados(false);
+    setLoadingRoteiro(false);
+    setLoadingCoisasBoas(false);
     setIsSyncing(false);
   }, []);
 
@@ -583,12 +764,238 @@ export default function App() {
     return true;
   };
 
+  /* ---- Handlers for Árvore de Recados ---- */
+  const handleAddRecadoArvore = async (
+    texto: string,
+    autor: RecadoAutor,
+    ornamentoIdx: number
+  ): Promise<boolean> => {
+    const res = await createRecadoArvore(texto, autor, ornamentoIdx);
+    if (res.data) {
+      const savedRow = res.data as RecadoArvoreRow;
+      setRecadosArvore((prev) =>
+        usingStarterRecados ? [savedRow] : [savedRow, ...prev]
+      );
+      setUsingStarterRecados(false);
+      setErrorRecados(null);
+    } else {
+      const localItem: RecadoArvoreRecord = {
+        id: `local-recado-${Date.now()}`,
+        texto,
+        autor,
+        ornamento_idx: ornamentoIdx,
+        lido: false,
+        created_at: getBrasiliaDateParts().isoTimestamp,
+      };
+      setRecadosArvore((prev) => [localItem, ...prev]);
+      if (res.error) setErrorRecados(res.error);
+    }
+    playTactileSfx(soundEnabled, 'redeem');
+    showToast('Recado pendurado na árvore!');
+    return true;
+  };
+
+  const handleMarkRecadoRead = async (recado: RecadoArvoreRecord) => {
+    setRecadosArvore((prev) =>
+      prev.map((item) =>
+        String(item.id) === String(recado.id) ? { ...item, lido: true } : item
+      )
+    );
+    const idStr = String(recado.id);
+    if (recado.isStarter || idStr.startsWith('local-')) return;
+    await markRecadoArvoreLido(recado.id, true);
+  };
+
+  /* ---- Handlers for Roteiro da Próxima Ida (via MensagensBeatriz) ---- */
+  const handleAddRoteiro = async (
+    titulo: string,
+    categoria: RoteiroCategoria
+  ): Promise<boolean> => {
+    const contextTitle = formatRoteiroMensagemTitle(categoria);
+    const bodyText = formatRoteiroMensagemBody(titulo, false);
+    const sender = userName || 'Beatriz';
+    const res = await createMensagemBeatriz(sender, contextTitle, bodyText);
+    const now = getBrasiliaDateParts();
+
+    if (res.data) {
+      setMensagens((prev) => [res.data!, ...prev]);
+      const parsed = parseRoteiroFromMensagem(res.data);
+      if (parsed) {
+        setRoteiroItens((prev) => [parsed, ...prev]);
+      }
+      setErrorRoteiro(null);
+      setSyncOk(true);
+    } else {
+      const localId = `local-roteiro-${Date.now()}`;
+      setRoteiroItens((prev) => [
+        {
+          id: localId,
+          titulo,
+          categoria,
+          concluido: false,
+          created_at: now.isoTimestamp,
+        },
+        ...prev,
+      ]);
+      if (res.error) {
+        setErrorRoteiro(res.error);
+        setSyncOk(false);
+      }
+    }
+    playTactileSfx(soundEnabled, 'success');
+    showToast('Ideia guardada no roteiro.');
+    return true;
+  };
+
+  const handleToggleRoteiroDone = async (item: RoteiroItemRecord) => {
+    const nextDone = !Boolean(item.concluido);
+    const nextBody = formatRoteiroMensagemBody(item.titulo, nextDone);
+    const nextTitle = formatRoteiroMensagemTitle(
+      (item.categoria as RoteiroCategoria) ?? 'Momento'
+    );
+    setRoteiroItens((prev) =>
+      prev.map((row) =>
+        String(row.id) === String(item.id) ? { ...row, concluido: nextDone } : row
+      )
+    );
+    setMensagens((prev) =>
+      prev.map((row) =>
+        String(row.id) === String(item.id)
+          ? { ...row, titulo_ou_contexto: nextTitle, mensagem: nextBody }
+          : row
+      )
+    );
+    if (String(item.id).startsWith('local-')) return;
+    const res = await updateMensagemBeatriz(item.id, {
+      titulo_ou_contexto: nextTitle,
+      mensagem: nextBody,
+    });
+    if (res.error) {
+      setErrorRoteiro(res.error);
+    } else {
+      setErrorRoteiro(null);
+    }
+  };
+
+  const handleEditRoteiro = async (
+    item: RoteiroItemRecord,
+    titulo: string,
+    categoria: RoteiroCategoria
+  ): Promise<boolean> => {
+    const nextTitle = formatRoteiroMensagemTitle(categoria);
+    const nextBody = formatRoteiroMensagemBody(titulo, Boolean(item.concluido));
+    setRoteiroItens((prev) =>
+      prev.map((row) =>
+        String(row.id) === String(item.id) ? { ...row, titulo, categoria } : row
+      )
+    );
+    setMensagens((prev) =>
+      prev.map((row) =>
+        String(row.id) === String(item.id)
+          ? { ...row, titulo_ou_contexto: nextTitle, mensagem: nextBody }
+          : row
+      )
+    );
+    if (!String(item.id).startsWith('local-')) {
+      const res = await updateMensagemBeatriz(item.id, {
+        titulo_ou_contexto: nextTitle,
+        mensagem: nextBody,
+      });
+      if (res.error) {
+        setErrorRoteiro(res.error);
+      } else {
+        setErrorRoteiro(null);
+      }
+    }
+    playTactileSfx(soundEnabled, 'click');
+    showToast('Item atualizado.');
+    return true;
+  };
+
+  const handleDeleteRoteiro = async (item: RoteiroItemRecord) => {
+    setRoteiroItens((prev) => prev.filter((row) => String(row.id) !== String(item.id)));
+    setMensagens((prev) => prev.filter((row) => String(row.id) !== String(item.id)));
+    if (String(item.id).startsWith('local-')) return;
+    const res = await deleteMensagemBeatriz(item.id);
+    if (res.error) {
+      setErrorRoteiro(res.error);
+    } else {
+      setErrorRoteiro(null);
+    }
+  };
+
+  /* ---- Handlers for Caderno de Coisas Boas (via MensagensBeatriz) ---- */
+  const handleAddCoisaBoa = async (
+    texto: string,
+    autor: RecadoAutor
+  ): Promise<boolean> => {
+    const contextTitle = formatCoisaBoaMensagemTitle(autor);
+    const sender = autor === 'Enzo' ? 'Enzo' : userName || 'Beatriz';
+    const res = await createMensagemBeatriz(sender, contextTitle, texto.trim());
+    const now = getBrasiliaDateParts();
+
+    if (res.data) {
+      setMensagens((prev) => [res.data!, ...prev]);
+      const parsed = parseCoisaBoaFromMensagem(res.data);
+      if (parsed) {
+        setCoisasBoas((prev) => [parsed, ...prev]);
+      }
+      setErrorCoisasBoas(null);
+      setSyncOk(true);
+    } else {
+      const localItem: CoisaBoaRecord = {
+        id: `local-boa-${Date.now()}`,
+        texto,
+        autor,
+        created_at: now.isoTimestamp,
+      };
+      setCoisasBoas((prev) => [localItem, ...prev]);
+      if (res.error) {
+        setErrorCoisasBoas(res.error);
+        setSyncOk(false);
+      }
+    }
+    playTactileSfx(soundEnabled, 'redeem');
+    showToast('Momento guardado nas mensagens da Bia.');
+    return true;
+  };
+
+  const handleDeleteCoisaBoa = async (item: CoisaBoaRecord) => {
+    setCoisasBoas((prev) => prev.filter((row) => String(row.id) !== String(item.id)));
+    setMensagens((prev) => prev.filter((row) => String(row.id) !== String(item.id)));
+    if (String(item.id).startsWith('local-')) return;
+    const res = await deleteMensagemBeatriz(item.id);
+    if (res.error) {
+      setErrorCoisasBoas(res.error);
+    } else {
+      setErrorCoisasBoas(null);
+    }
+  };
+
+  const handleCycleTheme = () => {
+    playTactileSfx(soundEnabled, 'click');
+    const next = getNextThemeOverride(themeOverride);
+    setThemeOverride(next);
+    const nextResolved = resolveThemeMode(new Date(), next);
+    showToast(`Clima: ${getThemeOverrideLabel(next, nextResolved)}`);
+  };
+
+  const handleToggleLights = () => {
+    playTactileSfx(soundEnabled, 'click');
+    setLightsPaused((prev) => !prev);
+  };
+
   const brasilia = getBrasiliaDateParts();
   const streak = computeStreakState(
     ofensiva?.dias_seguidos,
     ofensiva?.ultimo_dia_brasilia,
     brasilia.isoDate
   );
+
+  const diaryMensagens = mensagens.filter(
+    (m) => !isRoteiroMensagem(m) && !isCoisaBoaMensagem(m)
+  );
+  const planosPromessas = promessas.filter((p) => !isCoisaBoaPromessa(p));
 
   const showSection = (id: NavSectionId) => activeSection === 'todos' || activeSection === id;
 
@@ -639,27 +1046,36 @@ export default function App() {
           authError={authError}
           soundEnabled={soundEnabled}
           onToggleSound={() => setSoundEnabled((s) => !s)}
+          resolvedTheme={resolvedTheme}
+          onCycleTheme={handleCycleTheme}
         />
       ) : (
         <motion.div
           key="portal-screen"
+          data-theme={resolvedTheme}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-          className="relative min-h-screen bg-[#0b0d1b] text-slate-100 flex flex-col overflow-x-clip"
+          className="bia-page-shell relative min-h-screen bg-[#0b0d1b] text-slate-100 flex flex-col overflow-x-clip"
         >
-            {/* Fixed viewport-sized dusk editorial backdrop (19x faster mobile & desktop rasterization) */}
+            {/* Fixed viewport-sized dusk / intimate Christmas backdrop */}
             <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bia-terminal-grid overflow-hidden">
               <div
                 className="bia-ambient-drift absolute -top-32 left-[8%] w-[26rem] h-[26rem] rounded-full"
                 style={{
-                  background: 'radial-gradient(circle, rgba(192,38,211,0.13) 0%, transparent 70%)',
+                  background:
+                    resolvedTheme === 'christmas'
+                      ? 'radial-gradient(circle, rgba(212,158,76,0.10) 0%, transparent 70%)'
+                      : 'radial-gradient(circle, rgba(192,38,211,0.13) 0%, transparent 70%)',
                 }}
               />
               <div
                 className="bia-ambient-drift-reverse absolute top-[45%] -right-24 w-[24rem] h-[24rem] rounded-full"
                 style={{
-                  background: 'radial-gradient(circle, rgba(245,158,11,0.09) 0%, transparent 70%)',
+                  background:
+                    resolvedTheme === 'christmas'
+                      ? 'radial-gradient(circle, rgba(125,35,52,0.14) 0%, transparent 70%)'
+                      : 'radial-gradient(circle, rgba(245,158,11,0.09) 0%, transparent 70%)',
                 }}
               />
             </div>
@@ -681,11 +1097,21 @@ export default function App() {
                 setCompactMode((c) => !c);
               }}
               onLockSession={handleLockSession}
+              resolvedTheme={resolvedTheme}
+              themeOverride={themeOverride}
+              onCycleTheme={handleCycleTheme}
+              lightsPaused={lightsPaused}
+              onToggleLights={handleToggleLights}
             />
 
             <MobileSectionNav
               activeSection={activeSection}
               onSelectSection={handleSelectSection}
+            />
+
+            <ChristmasAtmosphere
+              active={resolvedTheme === 'christmas'}
+              lightsPaused={lightsPaused}
             />
 
             <AnimatePresence>
@@ -698,7 +1124,7 @@ export default function App() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 10, scale: 0.96 }}
                   transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                  className="fixed bottom-4 right-3 left-3 sm:left-auto sm:right-4 z-50 px-4 py-2.5 rounded-xl bg-[#101329]/95 border border-fuchsia-300/35 text-xs font-medium text-rose-100 shadow-[0_12px_28px_-10px_rgba(192,38,211,0.35)] text-center sm:text-left"
+                  className="bia-toast fixed bottom-4 right-3 left-3 sm:left-auto sm:right-4 z-50 px-4 py-2.5 rounded-xl bg-[#101329]/95 border border-fuchsia-300/35 text-xs font-medium text-rose-100 shadow-[0_12px_28px_-10px_rgba(192,38,211,0.35)] text-center sm:text-left"
                 >
                   {toastNotice}
                 </motion.div>
@@ -738,6 +1164,59 @@ export default function App() {
                   transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
                   className="space-y-9 sm:space-y-12"
                 >
+                  {showSection('arvore') && (
+                    <ArvoreDeRecados
+                      recados={recadosArvore}
+                      loading={loadingRecados}
+                      error={errorRecados}
+                      isUsingStarterFallback={usingStarterRecados}
+                      lightsPaused={lightsPaused}
+                      tiltDisabled={lightsPaused}
+                      onRefresh={loadRecadosData}
+                      onAddRecado={handleAddRecadoArvore}
+                      onMarkRead={handleMarkRecadoRead}
+                      onClickSound={() => playTactileSfx(soundEnabled, 'click')}
+                      onRevealSound={() => playTactileSfx(soundEnabled, 'redeem')}
+                    />
+                  )}
+
+                  {activeSection === 'todos' && (
+                    <Cronometro2035
+                      tiltDisabled={lightsPaused}
+                      onClickSound={() => playTactileSfx(soundEnabled, 'click')}
+                    />
+                  )}
+
+                  {showSection('roteiro') && (
+                    <RoteiroProximaIda
+                      itens={roteiroItens}
+                      loading={loadingRoteiro}
+                      error={errorRoteiro}
+                      tiltDisabled={lightsPaused}
+                      onRefresh={loadRoteiroData}
+                      onAdd={handleAddRoteiro}
+                      onToggleDone={handleToggleRoteiroDone}
+                      onEdit={handleEditRoteiro}
+                      onRemove={handleDeleteRoteiro}
+                      onClickSound={() => playTactileSfx(soundEnabled, 'click')}
+                      onRevealSound={() => playTactileSfx(soundEnabled, 'redeem')}
+                    />
+                  )}
+
+                  {showSection('caderno') && (
+                    <CadernoCoisasBoas
+                      registros={coisasBoas}
+                      loading={loadingCoisasBoas}
+                      error={errorCoisasBoas}
+                      tiltDisabled={lightsPaused}
+                      onRefresh={loadCoisasBoasData}
+                      onAdd={handleAddCoisaBoa}
+                      onRemove={handleDeleteCoisaBoa}
+                      onClickSound={() => playTactileSfx(soundEnabled, 'click')}
+                      onRevealSound={() => playTactileSfx(soundEnabled, 'redeem')}
+                    />
+                  )}
+
                   {showSection('musica') && (
                     <MusicShowcase
                       currentTrackIndex={currentTrackIndex}
@@ -763,8 +1242,8 @@ export default function App() {
                       <DashboardSection
                         userName={userName}
                         streakDays={streak.currentDays}
-                        messagesCount={mensagens.length}
-                        promisesCount={promessas.length}
+                        messagesCount={diaryMensagens.length}
+                        promisesCount={planosPromessas.length}
                         redeemedValesCount={Object.keys(redeemedVales).length}
                         isSyncing={isSyncing}
                         onRefresh={loadAllSupabaseData}
@@ -803,7 +1282,7 @@ export default function App() {
                       loadingOfensiva={loadingOfensiva}
                       onLightFlame={handleLightFlame}
                       lightingFlame={lightingFlame}
-                      mensagens={mensagens}
+                      mensagens={diaryMensagens}
                       loadingMensagens={loadingMensagens}
                       onSendMessage={handleSendMessage}
                       onLogAction={handleLogAction}
@@ -839,7 +1318,7 @@ export default function App() {
 
                       <StoryAndPlans
                         userName={userName}
-                        promessas={promessas}
+                        promessas={planosPromessas}
                         loadingPromessas={loadingPromessas}
                         onAddPromessa={handleAddPromessa}
                       />
@@ -858,7 +1337,7 @@ export default function App() {
               </AnimatePresence>
             </main>
 
-            <footer className="relative z-10 border-t border-fuchsia-200/10 bg-[#090c1a]/85 py-7 px-4 sm:px-6 text-center text-xs text-indigo-200/75">
+            <footer className="bia-footer-bar relative z-10 border-t border-fuchsia-200/10 bg-[#090c1a]/85 py-7 px-4 sm:px-6 text-center text-xs text-indigo-200/75">
               BiaOS v3.0 · Edição Beatriz · Feito com carinho pelo Enzo · Horário de Brasília (-03:00)
             </footer>
         </motion.div>
